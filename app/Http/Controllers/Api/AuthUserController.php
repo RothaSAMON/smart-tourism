@@ -40,26 +40,38 @@ class AuthUserController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', 'min:8'],
             'phone' => ['nullable', 'string', 'max:20'],
+            'user_type' => ['sometimes', 'string', Rule::in(['user', 'business_owner'])],
         ]);
 
         try {
+            $userType = $validated['user_type'] ?? 'user';
+            $isBusinessOwner = $userType === 'business_owner';
+
+            $status = $isBusinessOwner
+                ? UserStatusEnum::PENDING->value
+                : UserStatusEnum::ACTIVE->value;
+
+            $roleName = $isBusinessOwner
+                ? RoleEnum::BUSINESS_OWNER->value
+                : RoleEnum::USER->value;
+
             $user = User::firstOrCreate(
                 ['email' => $validated['email']],
                 [
                     'name' => $validated['name'],
                     'password' => $validated['password'],
                     'phone' => $validated['phone'] ?? null,
-                    'status' => UserStatusEnum::ACTIVE->value,
-                    'user_type' => 'user',
+                    'status' => $status,
+                    'user_type' => $userType,
                 ]
             );
 
-            $userRole = Role::where('name', RoleEnum::USER->value)
+            $role = Role::where('name', $roleName)
                 ->where('guard_name', 'web')
                 ->first();
 
-            if ($userRole) {
-                $user->assignRole($userRole);
+            if ($role) {
+                $user->assignRole($role);
             }
 
             $user->refresh()->load('roles');
@@ -67,7 +79,9 @@ class AuthUserController extends Controller
             $res = $user->createToken('auth-token');
 
             return ResponseLib::success(
-                message: 'Register Successfully.',
+                message: $isBusinessOwner
+                    ? 'Register Successfully. Your account is pending admin approval.'
+                    : 'Register Successfully.',
                 status: Response::HTTP_CREATED,
                 data: (new AuthResource($user))->resolve($req),
                 additional: [

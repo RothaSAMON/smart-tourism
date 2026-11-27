@@ -40,7 +40,7 @@ class AuthService
             );
         }
 
-        if (in_array($user->status, [UserStatusEnum::INACTIVE->value])) {
+        if ($user->status === UserStatusEnum::INACTIVE->value) {
             ExceptionLib::throwCustomException(
                 'User is inactive or blocked.',
                 ErrorCodeEnum::FORBIDDEN->value,

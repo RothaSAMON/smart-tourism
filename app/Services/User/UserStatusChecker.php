@@ -11,7 +11,7 @@ class UserStatusChecker
     /**
      * Check if user is allowed based on status
      *
-     * @param mixed $user
+     * @param  mixed  $user
      */
     public function isAllowed($user): bool
     {
@@ -19,12 +19,9 @@ class UserStatusChecker
 
         // get parent once
 
-        // INACTIVE → deny unless explicitly allowed
         if (
-            (
-                $status === UserStatusEnum::INACTIVE->value ||
-                $this->parentStatus === UserStatusEnum::INACTIVE->value
-            )
+            $status === UserStatusEnum::INACTIVE->value ||
+            $this->parentStatus === UserStatusEnum::INACTIVE->value
         ) {
             return false;
         }
@@ -39,7 +36,7 @@ class UserStatusChecker
     {
         $status = $user->status;
 
-        if ($status === UserStatusEnum::INACTIVE->value || $this->parentStatus === UserStatusEnum::INACTIVE->value && !$allowInactive) {
+        if ($status === UserStatusEnum::INACTIVE->value || ($this->parentStatus === UserStatusEnum::INACTIVE->value && ! $allowInactive)) {
             return 'This account is inactive. You cannot access this service.';
         }
 

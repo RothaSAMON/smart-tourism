@@ -37,6 +37,7 @@ class UserForm
                     ->label('User Type')
                     ->options([
                         'admin' => 'Admin',
+                        'business_owner' => 'Business Owner',
                         'user' => 'User',
                     ])
                     ->required(),
@@ -44,6 +45,7 @@ class UserForm
                     ->label('Status')
                     ->options([
                         'active' => 'Active',
+                        'pending' => 'Pending',
                         'inactive' => 'Inactive',
                     ])
                     ->required(),
