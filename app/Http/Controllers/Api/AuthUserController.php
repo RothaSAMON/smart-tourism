@@ -15,6 +15,7 @@ use App\Services\User\AuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -22,13 +23,23 @@ class AuthUserController extends Controller
 {
     public function authorizeUser(Request $req)
     {
-        $user = $req->user()->load('roles');
+        $user = $req->user()->load(['roles.permissions', 'permissions']);
 
         $userData = (new AuthResource($user))->resolve($req);
+        $userPermissions = $user->getAllPermissions()->pluck('name')->flip();
+
+        $permissions = Permission::query()
+            ->orderBy('name')
+            ->pluck('name')
+            ->mapWithKeys(fn (string $name): array => [
+                $name => $userPermissions->has($name),
+            ])
+            ->all();
 
         return response()->json([
             'data' => [
                 ...$userData,
+                'permissions' => $permissions,
             ],
         ]);
     }

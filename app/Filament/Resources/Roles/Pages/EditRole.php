@@ -12,7 +12,7 @@ class EditRole extends EditRecord
 {
     protected static string $resource = RoleResource::class;
 
-    /** @var array<int, string> */
+    /** @var array<int, int> */
     protected array $permissionIds = [];
 
     protected function getHeaderActions(): array

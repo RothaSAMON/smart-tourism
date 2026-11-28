@@ -21,7 +21,7 @@ class RoleForm
         $permissions = Permission::query()->get();
 
         $groupedPermissions = $permissions
-            ->groupBy(fn(Permission $permission): string => $permission->type ?: static::guessGroup($permission->name))
+            ->groupBy(fn (Permission $permission): string => $permission->type ?: static::guessGroup($permission->name))
             ->sortKeys();
 
         $actionOrder = ['view', 'create', 'delete', 'edit', 'preview'];
@@ -37,13 +37,13 @@ class RoleForm
             })->values();
 
             $options = $sortedPermissions
-                ->mapWithKeys(fn(Permission $permission): array => [
-                    (string) $permission->id => Str::headline(static::actionLabel($permission->name, $group) . ' ' . Str::singular($group)),
+                ->mapWithKeys(fn (Permission $permission): array => [
+                    (string) $permission->id => Str::headline(static::actionLabel($permission->name, $group).' '.Str::singular($group)),
                 ])
                 ->all();
 
-            $stateKey = 'permission_group_' . Str::slug($group, '_');
-            $selectAllStateKey = 'select_all_' . $stateKey;
+            $stateKey = 'permission_group_'.Str::slug($group, '_');
+            $selectAllStateKey = 'select_all_'.$stateKey;
             $permissionIds = array_keys($options);
 
             $permissionComponents[] = Group::make()
@@ -51,7 +51,7 @@ class RoleForm
                     Schema::make()
                         ->components([
                             Checkbox::make($selectAllStateKey)
-                                ->label('Select all ' . Str::headline($group) . ' permissions')
+                                ->label('Select all '.Str::headline($group).' permissions')
                                 ->hiddenLabel()
                                 ->default(false)
                                 ->live()
@@ -59,7 +59,7 @@ class RoleForm
                                 ->afterStateUpdated(function (?bool $state, Set $set) use ($stateKey, $permissionIds): void {
                                     $set($stateKey, $state ? $permissionIds : []);
                                 }),
-                            Html::make('<span style="font-size: 1.25rem; font-weight: 700;">' . e(Str::headline($group)) . '</span>'),
+                            Html::make('<span style="font-size: 1.25rem; font-weight: 700;">'.e(Str::headline($group)).'</span>'),
                         ])
                         ->inline()
                         ->gap(3),
@@ -84,7 +84,7 @@ class RoleForm
                     $selectedIds = $record->permissions()
                         ->whereIn('id', $groupIds)
                         ->pluck('id')
-                        ->map(fn($id): string => (string) $id)
+                        ->map(fn ($id): string => (string) $id)
                         ->all();
                     $component->state($selectedIds);
                     $set($selectAllStateKey, count($selectedIds) === $sortedPermissions->count());
@@ -115,7 +115,7 @@ class RoleForm
 
     protected static function actionLabel(string $permissionName, string $group): string
     {
-        $suffix = ' ' . $group;
+        $suffix = ' '.$group;
 
         if (str_ends_with($permissionName, $suffix)) {
             return trim(substr($permissionName, 0, -strlen($suffix)));
@@ -133,7 +133,7 @@ class RoleForm
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array<int, string>
+     * @return array<int, int>
      */
     public static function extractPermissionIds(array $data): array
     {
@@ -146,7 +146,7 @@ class RoleForm
 
             foreach ((array) $value as $id) {
                 if ($id !== null && $id !== '') {
-                    $ids[] = (string) $id;
+                    $ids[] = (int) $id;
                 }
             }
         }

@@ -46,9 +46,11 @@ class UsersTable
                     ->label('Status')
                     ->badge()
                     ->sortable()
-                    ->color(fn (string $state): string => match ($state) {
+                    ->color(fn (?string $state): string => match ($state) {
                         'active' => 'success',
+                        'pending' => 'warning',
                         'inactive' => 'danger',
+                        default => 'gray',
                     }),
                 TextColumn::make('phone')
                     ->label('Phone')
