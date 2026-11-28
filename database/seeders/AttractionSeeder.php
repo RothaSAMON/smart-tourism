@@ -6,6 +6,8 @@ use App\Models\Attraction;
 use App\Models\Category;
 use App\Models\Province;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class AttractionSeeder extends Seeder
 {
@@ -18,6 +20,17 @@ class AttractionSeeder extends Seeder
     {
         $provinces = Province::pluck('id', 'name');
         $categories = Category::pluck('id', 'name');
+        $disk = Storage::disk('public');
+
+        $seederImages = collect($disk->files('seeder'))
+            ->filter(fn (string $path): bool => in_array(
+                strtolower(pathinfo($path, PATHINFO_EXTENSION)),
+                ['png', 'jpg', 'jpeg', 'webp', 'gif'],
+                true
+            ))
+            ->sort()
+            ->values()
+            ->all();
 
         $attractions = [
             [
@@ -178,12 +191,26 @@ class AttractionSeeder extends Seeder
             ],
         ];
 
-        foreach ($attractions as $item) {
+        foreach ($attractions as $index => $item) {
             $provinceId = $provinces[$item['province']] ?? null;
             $categoryId = $categories[$item['category']] ?? null;
 
             if (! $provinceId || ! $categoryId) {
                 continue;
+            }
+
+            $imagePath = null;
+
+            if (count($seederImages) > 0) {
+                $sourceImage = $seederImages[$index % count($seederImages)];
+                $extension = pathinfo($sourceImage, PATHINFO_EXTENSION) ?: 'png';
+                $targetPath = 'attractions/'.Str::slug($item['name']).'.'.$extension;
+
+                if (! $disk->exists($targetPath)) {
+                    $disk->copy($sourceImage, $targetPath);
+                }
+
+                $imagePath = $targetPath;
             }
 
             Attraction::updateOrCreate(
@@ -199,9 +226,9 @@ class AttractionSeeder extends Seeder
                     'closing_hour' => $item['closing_hour'],
                     'entrance_fee' => $item['entrance_fee'],
                     'average_rating' => $item['average_rating'],
+                    'image' => $imagePath,
                 ]
             );
         }
     }
 }
-
