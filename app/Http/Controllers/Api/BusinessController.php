@@ -10,6 +10,7 @@ use App\Models\Business;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Storage;
 
 class BusinessController extends Controller
 {
@@ -19,8 +20,12 @@ class BusinessController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = Business::query()
-            ->with('user')
+            ->with(['user', 'province'])
             ->latest();
+
+        if ($request->filled('province_id')) {
+            $query->where('province_id', $request->integer('province_id'));
+        }
 
         if ($request->filled('status')) {
             $query->where('status', $request->string('status')->toString());
@@ -43,7 +48,7 @@ class BusinessController extends Controller
             });
         }
 
-        $perPage = min(max($request->integer('per_page', 10), 1), 100);
+        $perPage = min(max($request->integer('per_page', 15), 1), 100);
 
         return BusinessResource::collection($query->paginate($perPage));
     }
@@ -54,9 +59,20 @@ class BusinessController extends Controller
     public function store(StoreBusinessRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $data['user_id'] = $request->user()->id;
         $data['status'] = 'pending';
 
-        $business = Business::create($data)->load('user');
+        $storedImages = [];
+
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images') as $image) {
+                $storedImages[] = $image->store('businesses', 'public');
+            }
+        }
+
+        $data['images'] = $storedImages;
+
+        $business = Business::create($data)->load(['user', 'province']);
 
         return (new BusinessResource($business))
             ->additional(['message' => 'Business submitted successfully and is pending approval.'])
@@ -69,30 +85,68 @@ class BusinessController extends Controller
      */
     public function show(Business $business): BusinessResource
     {
-        return new BusinessResource($business->load('user'));
+        return new BusinessResource($business->load(['user', 'province']));
     }
 
     /**
      * Update the specified business.
      */
-    public function update(UpdateBusinessRequest $request, Business $business): BusinessResource
+    public function update(UpdateBusinessRequest $request, Business $business): BusinessResource|JsonResponse
     {
-        $business->update($request->validated());
+        $user = $request->user();
 
-        return (new BusinessResource($business->fresh('user')))
+        if (! $user->isDeveloperRole() && ! $user->isAdminRole() && $business->user_id !== $user->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        $data = $request->validated();
+
+        if ($request->hasFile('images')) {
+            $this->deleteStoredImages($business->images ?? []);
+
+            $storedImages = [];
+
+            foreach ($request->file('images') as $image) {
+                $storedImages[] = $image->store('businesses', 'public');
+            }
+
+            $data['images'] = $storedImages;
+        }
+
+        $business->update($data);
+
+        return (new BusinessResource($business->fresh(['user', 'province'])))
             ->additional(['message' => 'Business updated successfully.']);
     }
 
     /**
      * Remove the specified business.
      */
-    public function destroy(Business $business): JsonResponse
+    public function destroy(Request $request, Business $business): JsonResponse
     {
+        $user = $request->user();
+
+        if (! $user->isDeveloperRole() && ! $user->isAdminRole() && $business->user_id !== $user->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        $this->deleteStoredImages($business->images ?? []);
         $business->delete();
 
         return response()->json([
             'message' => 'Business deleted successfully.',
         ]);
     }
-}
 
+    /**
+     * @param  array<int, string>  $images
+     */
+    private function deleteStoredImages(array $images): void
+    {
+        foreach ($images as $path) {
+            if (is_string($path) && $path !== '' && ! str_starts_with($path, 'http')) {
+                Storage::disk('public')->delete($path);
+            }
+        }
+    }
+}

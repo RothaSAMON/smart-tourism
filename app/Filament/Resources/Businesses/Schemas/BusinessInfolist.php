@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Businesses\Schemas;
 
+use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Schema;
 
@@ -11,9 +12,15 @@ class BusinessInfolist
     {
         return $schema
             ->components([
+                ImageEntry::make('images')
+                    ->disk('public')
+                    ->columnSpanFull(),
                 TextEntry::make('name'),
                 TextEntry::make('user.name')
                     ->label('Owner'),
+                TextEntry::make('province.name')
+                    ->label('Province')
+                    ->placeholder('-'),
                 TextEntry::make('category'),
                 TextEntry::make('status')
                     ->badge()

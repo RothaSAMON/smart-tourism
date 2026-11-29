@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'user_id',
+    'province_id',
     'category',
     'name',
     'address',
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'longitude',
     'phone',
     'website',
+    'images',
     'status',
 ])]
 class Business extends Model
@@ -33,6 +35,7 @@ class Business extends Model
         return [
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
+            'images' => 'array',
         ];
     }
 
@@ -42,6 +45,14 @@ class Business extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Province, $this>
+     */
+    public function province(): BelongsTo
+    {
+        return $this->belongsTo(Province::class);
     }
 
     /**

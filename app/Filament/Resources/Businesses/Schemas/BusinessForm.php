@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Businesses\Schemas;
 
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -15,6 +16,12 @@ class BusinessForm
                 Select::make('user_id')
                     ->relationship('user', 'name')
                     ->label('Owner')
+                    ->searchable()
+                    ->preload()
+                    ->required(),
+                Select::make('province_id')
+                    ->relationship('province', 'name')
+                    ->label('Province')
                     ->searchable()
                     ->preload()
                     ->required(),
@@ -56,6 +63,14 @@ class BusinessForm
                     ->url()
                     ->required()
                     ->maxLength(255),
+                FileUpload::make('images')
+                    ->image()
+                    ->multiple()
+                    ->reorderable()
+                    ->disk('public')
+                    ->directory('businesses')
+                    ->maxFiles(10)
+                    ->columnSpanFull(),
             ]);
     }
 }

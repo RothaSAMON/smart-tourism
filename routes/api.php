@@ -4,8 +4,10 @@ use App\Http\Controllers\Api\AttractionController;
 use App\Http\Controllers\Api\AuthUserController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\BusinessController;
+use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ItineraryController;
 use App\Http\Controllers\Api\ItineraryItemController;
+use App\Http\Controllers\Api\ProvinceController;
 use App\Http\Middleware\CheckAuthStatus;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +19,8 @@ Route::prefix('auth')->group(function (): void {
     Route::post('login', [AuthUserController::class, 'login']);
 });
 
+Route::apiResource('provinces', ProvinceController::class)->only(['index', 'show']);
+Route::apiResource('categories', CategoryController::class)->only(['index', 'show']);
 Route::apiResource('attractions', AttractionController::class)->only(['index', 'show']);
 Route::apiResource('businesses', BusinessController::class)->only(['index', 'show']);
 

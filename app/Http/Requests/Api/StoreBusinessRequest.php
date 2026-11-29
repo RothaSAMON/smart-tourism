@@ -17,7 +17,7 @@ class StoreBusinessRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'province_id' => ['required', 'integer', 'exists:provinces,id'],
             'category' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:255'],
             'address' => ['required', 'string', 'max:255'],
@@ -25,7 +25,8 @@ class StoreBusinessRequest extends FormRequest
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'phone' => ['required', 'string', 'max:255'],
             'website' => ['required', 'url', 'max:255'],
+            'images' => ['nullable', 'array', 'max:10'],
+            'images.*' => ['image', 'max:4096'],
         ];
     }
 }
-

@@ -27,4 +27,12 @@ class Province extends Model
     {
         return $this->hasMany(Event::class);
     }
+
+    /**
+     * @return HasMany<Business, $this>
+     */
+    public function businesses(): HasMany
+    {
+        return $this->hasMany(Business::class);
+    }
 }

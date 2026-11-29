@@ -3,8 +3,11 @@
 namespace Database\Seeders;
 
 use App\Models\Business;
+use App\Models\Province;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class BusinessSeeder extends Seeder
 {
@@ -22,12 +25,26 @@ class BusinessSeeder extends Seeder
                 'password' => 'password',
                 'phone' => '+855 12 345 678',
                 'status' => 'active',
-                'user_type' => 'user',
+                'user_type' => 'business_owner',
             ]
         );
 
+        $provinces = Province::pluck('id', 'name');
+        $disk = Storage::disk('public');
+
+        $seederImages = collect($disk->files('seeder'))
+            ->filter(fn (string $path): bool => in_array(
+                strtolower(pathinfo($path, PATHINFO_EXTENSION)),
+                ['png', 'jpg', 'jpeg', 'webp', 'gif'],
+                true
+            ))
+            ->sort()
+            ->values()
+            ->all();
+
         $businesses = [
             [
+                'province' => 'Siem Reap',
                 'name' => 'Angkor Heritage Boutique Hotel',
                 'category' => 'Hotel',
                 'address' => 'Wat Bo Road, Krong Siem Reap, Cambodia',
@@ -38,6 +55,7 @@ class BusinessSeeder extends Seeder
                 'status' => 'active',
             ],
             [
+                'province' => 'Siem Reap',
                 'name' => 'Khmer Kitchen Restaurant',
                 'category' => 'Restaurant',
                 'address' => 'Alley West, Pub Street Area, Siem Reap, Cambodia',
@@ -48,6 +66,7 @@ class BusinessSeeder extends Seeder
                 'status' => 'active',
             ],
             [
+                'province' => 'Phnom Penh',
                 'name' => 'Mekong Riverfront Tours',
                 'category' => 'Tour Operator',
                 'address' => 'Sisowath Quay, Daun Penh, Phnom Penh, Cambodia',
@@ -58,6 +77,7 @@ class BusinessSeeder extends Seeder
                 'status' => 'active',
             ],
             [
+                'province' => 'Kampot',
                 'name' => 'Kampot Pepper Eco-Lodge',
                 'category' => 'Eco-Lodge',
                 'address' => 'Makprang Commune, Kampot Province, Cambodia',
@@ -68,6 +88,7 @@ class BusinessSeeder extends Seeder
                 'status' => 'active',
             ],
             [
+                'province' => 'Preah Sihanouk',
                 'name' => 'Koh Rong Dive & Snorkel Center',
                 'category' => 'Water Sports',
                 'address' => 'Koh Touch Village, Koh Rong, Preah Sihanouk, Cambodia',
@@ -78,6 +99,7 @@ class BusinessSeeder extends Seeder
                 'status' => 'active',
             ],
             [
+                'province' => 'Kep',
                 'name' => 'Kep Seaside Resort',
                 'category' => 'Resort',
                 'address' => 'Beach Road 33A, Krong Kep, Cambodia',
@@ -89,12 +111,36 @@ class BusinessSeeder extends Seeder
             ],
         ];
 
-        foreach ($businesses as $business) {
+        foreach ($businesses as $index => $business) {
+            $provinceName = $business['province'];
+            unset($business['province']);
+
+            $images = [];
+
+            if (count($seederImages) > 0) {
+                $imageCount = min(2, count($seederImages));
+
+                for ($i = 0; $i < $imageCount; $i++) {
+                    $sourceImage = $seederImages[($index + $i) % count($seederImages)];
+                    $extension = pathinfo($sourceImage, PATHINFO_EXTENSION) ?: 'png';
+                    $targetPath = 'businesses/'.Str::slug($business['name']).'-'.($i + 1).'.'.$extension;
+
+                    if (! $disk->exists($targetPath)) {
+                        $disk->copy($sourceImage, $targetPath);
+                    }
+
+                    $images[] = $targetPath;
+                }
+            }
+
             Business::updateOrCreate(
                 ['name' => $business['name']],
-                array_merge($business, ['user_id' => $owner->id])
+                array_merge($business, [
+                    'user_id' => $owner->id,
+                    'province_id' => $provinces[$provinceName] ?? null,
+                    'images' => $images,
+                ])
             );
         }
     }
 }
-

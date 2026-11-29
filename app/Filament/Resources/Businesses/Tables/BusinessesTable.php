@@ -7,6 +7,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -17,6 +18,11 @@ class BusinessesTable
     {
         return $table
             ->columns([
+                ImageColumn::make('images')
+                    ->disk('public')
+                    ->circular()
+                    ->stacked()
+                    ->limit(3),
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
@@ -24,6 +30,11 @@ class BusinessesTable
                     ->label('Owner')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('province.name')
+                    ->label('Province')
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('-'),
                 TextColumn::make('category')
                     ->searchable()
                     ->sortable(),
@@ -58,6 +69,10 @@ class BusinessesTable
                         'inactive' => 'Inactive',
                         'pending' => 'Pending',
                     ]),
+                SelectFilter::make('province')
+                    ->relationship('province', 'name')
+                    ->searchable()
+                    ->preload(),
                 SelectFilter::make('user')
                     ->label('Owner')
                     ->relationship('user', 'name')

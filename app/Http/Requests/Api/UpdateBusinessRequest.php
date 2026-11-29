@@ -19,6 +19,7 @@ class UpdateBusinessRequest extends FormRequest
     {
         return [
             'user_id' => ['sometimes', 'required', 'integer', 'exists:users,id'],
+            'province_id' => ['sometimes', 'required', 'integer', 'exists:provinces,id'],
             'category' => ['sometimes', 'required', 'string', 'max:255'],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'address' => ['sometimes', 'required', 'string', 'max:255'],
@@ -26,8 +27,9 @@ class UpdateBusinessRequest extends FormRequest
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'phone' => ['sometimes', 'required', 'string', 'max:255'],
             'website' => ['sometimes', 'required', 'url', 'max:255'],
+            'images' => ['nullable', 'array', 'max:10'],
+            'images.*' => ['image', 'max:4096'],
             'status' => ['sometimes', 'required', Rule::in(['active', 'inactive', 'pending'])],
         ];
     }
 }
-
