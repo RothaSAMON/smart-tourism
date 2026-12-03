@@ -5,8 +5,6 @@ namespace Database\Seeders;
 use App\Models\Event;
 use App\Models\Province;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class EventSeeder extends Seeder
 {
@@ -18,17 +16,6 @@ class EventSeeder extends Seeder
     public function run(): void
     {
         $provinces = Province::pluck('id', 'name');
-        $disk = Storage::disk('public');
-
-        $seederImages = collect($disk->files('seeder'))
-            ->filter(fn (string $path): bool => in_array(
-                strtolower(pathinfo($path, PATHINFO_EXTENSION)),
-                ['png', 'jpg', 'jpeg', 'webp', 'gif'],
-                true
-            ))
-            ->sort()
-            ->values()
-            ->all();
 
         $events = [
             [
@@ -38,6 +25,7 @@ class EventSeeder extends Seeder
                 'start_date' => '2026-11-23',
                 'end_date' => '2026-11-25',
                 'location' => 'Sisowath Quay Riverfront, Phnom Penh',
+                'image' => 'seeder/events/bon-om-touk-cambodian-water-festival.jpg',
             ],
             [
                 'province' => 'Siem Reap',
@@ -46,6 +34,7 @@ class EventSeeder extends Seeder
                 'start_date' => '2027-04-14',
                 'end_date' => '2027-04-16',
                 'location' => 'Angkor Wat & Siem Reap Riverside',
+                'image' => 'seeder/events/angkor-sankranta-khmer-new-year.jpg',
             ],
             [
                 'province' => 'Siem Reap',
@@ -54,6 +43,7 @@ class EventSeeder extends Seeder
                 'start_date' => '2026-12-06',
                 'end_date' => '2026-12-06',
                 'location' => 'Central Sanctuary of Angkor Wat, Siem Reap',
+                'image' => 'seeder/events/angkor-wat-international-half-marathon.jpg',
             ],
             [
                 'province' => 'Preah Sihanouk',
@@ -62,6 +52,7 @@ class EventSeeder extends Seeder
                 'start_date' => '2026-12-18',
                 'end_date' => '2026-12-20',
                 'location' => 'Ochheuteal Beach, Sihanoukville',
+                'image' => 'seeder/events/cambodia-sea-festival.jpg',
             ],
             [
                 'province' => 'Kampot',
@@ -70,6 +61,7 @@ class EventSeeder extends Seeder
                 'start_date' => '2026-11-27',
                 'end_date' => '2026-11-29',
                 'location' => 'Old Town Riverside, Kampot',
+                'image' => 'seeder/events/kampot-writers-readers-festival.jpg',
             ],
             [
                 'province' => 'Battambang',
@@ -78,28 +70,15 @@ class EventSeeder extends Seeder
                 'start_date' => '2027-02-12',
                 'end_date' => '2027-02-18',
                 'location' => 'Phare Campus, Anh Chanh Village, Battambang',
+                'image' => 'seeder/events/phare-ponleu-selpak-cultural-week.jpg',
             ],
         ];
 
-        foreach ($events as $index => $item) {
+        foreach ($events as $item) {
             $provinceId = $provinces[$item['province']] ?? null;
 
             if (! $provinceId) {
                 continue;
-            }
-
-            $imagePath = null;
-
-            if (count($seederImages) > 0) {
-                $sourceImage = $seederImages[$index % count($seederImages)];
-                $extension = pathinfo($sourceImage, PATHINFO_EXTENSION) ?: 'png';
-                $targetPath = 'events/'.Str::slug($item['title']).'.'.$extension;
-
-                if (! $disk->exists($targetPath)) {
-                    $disk->copy($sourceImage, $targetPath);
-                }
-
-                $imagePath = $targetPath;
             }
 
             Event::updateOrCreate(
@@ -110,7 +89,7 @@ class EventSeeder extends Seeder
                     'start_date' => $item['start_date'],
                     'end_date' => $item['end_date'],
                     'location' => $item['location'],
-                    'image' => $imagePath,
+                    'image' => $item['image'],
                 ]
             );
         }

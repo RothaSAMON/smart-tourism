@@ -7,8 +7,6 @@ use App\Models\Category;
 use App\Models\Province;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class AttractionSeeder extends Seeder
 {
@@ -22,17 +20,6 @@ class AttractionSeeder extends Seeder
         $provinces = Province::pluck('id', 'name');
         $categories = Category::pluck('id', 'name');
         $creatorId = User::where('user_type', 'admin')->value('id') ?? User::value('id');
-        $disk = Storage::disk('public');
-
-        $seederImages = collect($disk->files('seeder'))
-            ->filter(fn (string $path): bool => in_array(
-                strtolower(pathinfo($path, PATHINFO_EXTENSION)),
-                ['png', 'jpg', 'jpeg', 'webp', 'gif'],
-                true
-            ))
-            ->sort()
-            ->values()
-            ->all();
 
         $attractions = [
             [
@@ -47,6 +34,11 @@ class AttractionSeeder extends Seeder
                 'closing_hour' => '17:30:00',
                 'entrance_fee' => 37.00,
                 'average_rating' => 4.90,
+                'image' => 'seeder/attractions/angkor-wat-1.jpg',
+                'images' => [
+                    'seeder/attractions/angkor-wat-1.jpg',
+                    'seeder/attractions/angkor-wat-2.jpg',
+                ],
             ],
             [
                 'province' => 'Siem Reap',
@@ -60,6 +52,11 @@ class AttractionSeeder extends Seeder
                 'closing_hour' => '17:30:00',
                 'entrance_fee' => 37.00,
                 'average_rating' => 4.80,
+                'image' => 'seeder/attractions/bayon-temple-1.jpg',
+                'images' => [
+                    'seeder/attractions/bayon-temple-1.jpg',
+                    'seeder/attractions/bayon-temple-2.jpg',
+                ],
             ],
             [
                 'province' => 'Phnom Penh',
@@ -73,6 +70,11 @@ class AttractionSeeder extends Seeder
                 'closing_hour' => '17:00:00',
                 'entrance_fee' => 10.00,
                 'average_rating' => 4.70,
+                'image' => 'seeder/attractions/royal-palace-of-cambodia-1.jpg',
+                'images' => [
+                    'seeder/attractions/royal-palace-of-cambodia-1.jpg',
+                    'seeder/attractions/royal-palace-of-cambodia-2.jpg',
+                ],
             ],
             [
                 'province' => 'Phnom Penh',
@@ -86,6 +88,11 @@ class AttractionSeeder extends Seeder
                 'closing_hour' => '17:00:00',
                 'entrance_fee' => 5.00,
                 'average_rating' => 4.75,
+                'image' => 'seeder/attractions/tuol-sleng-genocide-museum-1.jpg',
+                'images' => [
+                    'seeder/attractions/tuol-sleng-genocide-museum-1.jpg',
+                    'seeder/attractions/tuol-sleng-genocide-museum-2.jpg',
+                ],
             ],
             [
                 'province' => 'Preah Sihanouk',
@@ -99,6 +106,11 @@ class AttractionSeeder extends Seeder
                 'closing_hour' => '22:00:00',
                 'entrance_fee' => 0.00,
                 'average_rating' => 4.65,
+                'image' => 'seeder/attractions/koh-rong-island-1.jpg',
+                'images' => [
+                    'seeder/attractions/koh-rong-island-1.jpg',
+                    'seeder/attractions/koh-rong-island-2.jpg',
+                ],
             ],
             [
                 'province' => 'Kampot',
@@ -112,6 +124,11 @@ class AttractionSeeder extends Seeder
                 'closing_hour' => '18:00:00',
                 'entrance_fee' => 0.00,
                 'average_rating' => 4.50,
+                'image' => 'seeder/attractions/preah-monivong-bokor-national-park-1.jpg',
+                'images' => [
+                    'seeder/attractions/preah-monivong-bokor-national-park-1.jpg',
+                    'seeder/attractions/preah-monivong-bokor-national-park-2.jpg',
+                ],
             ],
             [
                 'province' => 'Kep',
@@ -125,6 +142,11 @@ class AttractionSeeder extends Seeder
                 'closing_hour' => '20:00:00',
                 'entrance_fee' => 0.00,
                 'average_rating' => 4.55,
+                'image' => 'seeder/attractions/kep-crab-market-1.jpg',
+                'images' => [
+                    'seeder/attractions/kep-crab-market-1.jpg',
+                    'seeder/attractions/kep-crab-market-2.jpg',
+                ],
             ],
             [
                 'province' => 'Battambang',
@@ -138,6 +160,11 @@ class AttractionSeeder extends Seeder
                 'closing_hour' => '17:30:00',
                 'entrance_fee' => 5.00,
                 'average_rating' => 4.45,
+                'image' => 'seeder/attractions/battambang-bamboo-train-norry-1.jpg',
+                'images' => [
+                    'seeder/attractions/battambang-bamboo-train-norry-1.jpg',
+                    'seeder/attractions/battambang-bamboo-train-norry-2.jpg',
+                ],
             ],
             [
                 'province' => 'Mondulkiri',
@@ -151,6 +178,11 @@ class AttractionSeeder extends Seeder
                 'closing_hour' => '17:30:00',
                 'entrance_fee' => 2.50,
                 'average_rating' => 4.60,
+                'image' => 'seeder/attractions/bousra-waterfall-1.jpg',
+                'images' => [
+                    'seeder/attractions/bousra-waterfall-1.jpg',
+                    'seeder/attractions/bousra-waterfall-2.jpg',
+                ],
             ],
             [
                 'province' => 'Ratanakiri',
@@ -164,6 +196,11 @@ class AttractionSeeder extends Seeder
                 'closing_hour' => '17:30:00',
                 'entrance_fee' => 2.00,
                 'average_rating' => 4.70,
+                'image' => 'seeder/attractions/yeak-laom-volcanic-lake-1.jpg',
+                'images' => [
+                    'seeder/attractions/yeak-laom-volcanic-lake-1.jpg',
+                    'seeder/attractions/yeak-laom-volcanic-lake-2.jpg',
+                ],
             ],
             [
                 'province' => 'Koh Kong',
@@ -177,6 +214,11 @@ class AttractionSeeder extends Seeder
                 'closing_hour' => '17:00:00',
                 'entrance_fee' => 3.00,
                 'average_rating' => 4.60,
+                'image' => 'seeder/attractions/tatai-waterfall-1.jpg',
+                'images' => [
+                    'seeder/attractions/tatai-waterfall-1.jpg',
+                    'seeder/attractions/tatai-waterfall-2.jpg',
+                ],
             ],
             [
                 'province' => 'Kampong Cham',
@@ -190,33 +232,20 @@ class AttractionSeeder extends Seeder
                 'closing_hour' => '19:00:00',
                 'entrance_fee' => 1.00,
                 'average_rating' => 4.40,
+                'image' => 'seeder/attractions/koh-pen-bamboo-bridge-1.jpg',
+                'images' => [
+                    'seeder/attractions/koh-pen-bamboo-bridge-1.jpg',
+                    'seeder/attractions/koh-pen-bamboo-bridge-2.jpg',
+                ],
             ],
         ];
 
-        foreach ($attractions as $index => $item) {
+        foreach ($attractions as $item) {
             $provinceId = $provinces[$item['province']] ?? null;
             $categoryId = $categories[$item['category']] ?? null;
 
             if (! $provinceId || ! $categoryId) {
                 continue;
-            }
-
-            $images = [];
-
-            if (count($seederImages) > 0) {
-                $imageCount = min(2, count($seederImages));
-
-                for ($i = 0; $i < $imageCount; $i++) {
-                    $sourceImage = $seederImages[($index + $i) % count($seederImages)];
-                    $extension = pathinfo($sourceImage, PATHINFO_EXTENSION) ?: 'png';
-                    $targetPath = 'attractions/'.Str::slug($item['name']).'-'.($i + 1).'.'.$extension;
-
-                    if (! $disk->exists($targetPath)) {
-                        $disk->copy($sourceImage, $targetPath);
-                    }
-
-                    $images[] = $targetPath;
-                }
             }
 
             Attraction::updateOrCreate(
@@ -233,8 +262,8 @@ class AttractionSeeder extends Seeder
                     'closing_hour' => $item['closing_hour'],
                     'entrance_fee' => $item['entrance_fee'],
                     'average_rating' => $item['average_rating'],
-                    'image' => $images[0] ?? null,
-                    'images' => $images,
+                    'image' => $item['image'],
+                    'images' => $item['images'],
                 ]
             );
         }

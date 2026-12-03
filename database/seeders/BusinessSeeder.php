@@ -6,8 +6,6 @@ use App\Models\Business;
 use App\Models\Province;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class BusinessSeeder extends Seeder
 {
@@ -30,17 +28,6 @@ class BusinessSeeder extends Seeder
         );
 
         $provinces = Province::pluck('id', 'name');
-        $disk = Storage::disk('public');
-
-        $seederImages = collect($disk->files('seeder'))
-            ->filter(fn (string $path): bool => in_array(
-                strtolower(pathinfo($path, PATHINFO_EXTENSION)),
-                ['png', 'jpg', 'jpeg', 'webp', 'gif'],
-                true
-            ))
-            ->sort()
-            ->values()
-            ->all();
 
         $businesses = [
             [
@@ -53,6 +40,10 @@ class BusinessSeeder extends Seeder
                 'phone' => '+855 63 965 100',
                 'website' => 'https://angkorheritage.example.kh',
                 'status' => 'active',
+                'images' => [
+                    'seeder/businesses/angkor-heritage-boutique-hotel-1.jpg',
+                    'seeder/businesses/angkor-heritage-boutique-hotel-2.jpg',
+                ],
             ],
             [
                 'province' => 'Siem Reap',
@@ -64,6 +55,10 @@ class BusinessSeeder extends Seeder
                 'phone' => '+855 63 964 154',
                 'website' => 'https://khmerkitchen.example.kh',
                 'status' => 'active',
+                'images' => [
+                    'seeder/businesses/khmer-kitchen-restaurant-1.jpg',
+                    'seeder/businesses/khmer-kitchen-restaurant-2.jpg',
+                ],
             ],
             [
                 'province' => 'Phnom Penh',
@@ -75,6 +70,10 @@ class BusinessSeeder extends Seeder
                 'phone' => '+855 23 218 900',
                 'website' => 'https://mekongtours.example.kh',
                 'status' => 'active',
+                'images' => [
+                    'seeder/businesses/mekong-riverfront-tours-1.jpg',
+                    'seeder/businesses/mekong-riverfront-tours-2.jpg',
+                ],
             ],
             [
                 'province' => 'Kampot',
@@ -86,6 +85,10 @@ class BusinessSeeder extends Seeder
                 'phone' => '+855 33 932 450',
                 'website' => 'https://kampotecolodge.example.kh',
                 'status' => 'active',
+                'images' => [
+                    'seeder/businesses/kampot-pepper-eco-lodge-1.jpg',
+                    'seeder/businesses/kampot-pepper-eco-lodge-2.jpg',
+                ],
             ],
             [
                 'province' => 'Preah Sihanouk',
@@ -97,6 +100,10 @@ class BusinessSeeder extends Seeder
                 'phone' => '+855 88 712 3456',
                 'website' => 'https://kohrongdive.example.kh',
                 'status' => 'active',
+                'images' => [
+                    'seeder/businesses/koh-rong-dive-snorkel-center-1.jpg',
+                    'seeder/businesses/koh-rong-dive-snorkel-center-2.jpg',
+                ],
             ],
             [
                 'province' => 'Kep',
@@ -108,37 +115,22 @@ class BusinessSeeder extends Seeder
                 'phone' => '+855 36 210 888',
                 'website' => 'https://kepseaside.example.kh',
                 'status' => 'pending',
+                'images' => [
+                    'seeder/businesses/kep-seaside-resort-1.jpg',
+                    'seeder/businesses/kep-seaside-resort-2.jpg',
+                ],
             ],
         ];
 
-        foreach ($businesses as $index => $business) {
+        foreach ($businesses as $business) {
             $provinceName = $business['province'];
             unset($business['province']);
-
-            $images = [];
-
-            if (count($seederImages) > 0) {
-                $imageCount = min(2, count($seederImages));
-
-                for ($i = 0; $i < $imageCount; $i++) {
-                    $sourceImage = $seederImages[($index + $i) % count($seederImages)];
-                    $extension = pathinfo($sourceImage, PATHINFO_EXTENSION) ?: 'png';
-                    $targetPath = 'businesses/'.Str::slug($business['name']).'-'.($i + 1).'.'.$extension;
-
-                    if (! $disk->exists($targetPath)) {
-                        $disk->copy($sourceImage, $targetPath);
-                    }
-
-                    $images[] = $targetPath;
-                }
-            }
 
             Business::updateOrCreate(
                 ['name' => $business['name']],
                 array_merge($business, [
                     'user_id' => $owner->id,
                     'province_id' => $provinces[$provinceName] ?? null,
-                    'images' => $images,
                 ])
             );
         }

@@ -191,7 +191,7 @@ class AttractionController extends Controller
     private function deleteStoredImages(array $images): void
     {
         foreach ($images as $path) {
-            if (is_string($path) && $path !== '' && ! str_starts_with($path, 'http')) {
+            if (is_string($path) && $path !== '' && ! str_starts_with($path, 'http') && ! str_starts_with($path, 'seeder/')) {
                 Storage::disk('public')->delete($path);
             }
         }
