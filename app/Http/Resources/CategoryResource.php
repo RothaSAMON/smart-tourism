@@ -24,7 +24,7 @@ class CategoryResource extends JsonResource
             'name' => $this->name,
             'description' => $this->description,
             'status' => $this->status,
-            'image' => $this->image,
+            // 'image' => $this->image,
             'image_url' => $this->image
                 ? (str_starts_with($this->image, 'http')
                     ? $this->image

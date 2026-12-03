@@ -36,6 +36,12 @@ class EventResource extends JsonResource
             'start_date' => $this->start_date?->toDateString(),
             'end_date' => $this->end_date?->toDateString(),
             'location' => $this->location,
+            'image' => $this->image,
+            'image_url' => $this->image
+                ? (str_starts_with($this->image, 'http')
+                    ? $this->image
+                    : Storage::disk('public')->url($this->image))
+                : null,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

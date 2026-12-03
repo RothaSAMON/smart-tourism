@@ -41,7 +41,7 @@ class BusinessResource extends JsonResource
             'longitude' => $this->longitude !== null ? (float) $this->longitude : null,
             'phone' => $this->phone,
             'website' => $this->website,
-            'images' => $images,
+            // 'images' => $images,
             'image_urls' => array_map(
                 fn (string $path): string => str_starts_with($path, 'http')
                     ? $path

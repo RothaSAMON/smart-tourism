@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Events\Schemas;
 
+use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Schema;
 
@@ -11,6 +12,9 @@ class EventInfolist
     {
         return $schema
             ->components([
+                ImageEntry::make('image')
+                    ->disk('public')
+                    ->columnSpanFull(),
                 TextEntry::make('title'),
                 TextEntry::make('province.name')
                     ->label('Province'),

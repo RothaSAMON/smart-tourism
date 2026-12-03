@@ -85,11 +85,37 @@ class AttractionController extends Controller
     }
 
     /**
-     * Display the specified attraction.
+     * Display the specified attraction along with related recommendations.
      */
-    public function show(Attraction $attraction): AttractionResource
+    public function show(Request $request, Attraction $attraction): AttractionResource
     {
-        return new AttractionResource($attraction->load(['user', 'province', 'category']));
+        $limit = min(max($request->integer('recommendations_limit', 4), 1), 12);
+
+        $recommendations = Attraction::query()
+            ->with(['province', 'category'])
+            ->whereKeyNot($attraction->id)
+            ->orderByRaw(
+                'CASE
+                    WHEN province_id = ? AND category_id = ? THEN 3
+                    WHEN province_id = ? THEN 2
+                    WHEN category_id = ? THEN 1
+                    ELSE 0
+                END DESC',
+                [
+                    $attraction->province_id,
+                    $attraction->category_id,
+                    $attraction->province_id,
+                    $attraction->category_id,
+                ]
+            )
+            ->orderByDesc('average_rating')
+            ->limit($limit)
+            ->get();
+
+        return (new AttractionResource($attraction->load(['user', 'province', 'category'])))
+            ->additional([
+                'recommendations' => AttractionResource::collection($recommendations),
+            ]);
     }
 
     /**
