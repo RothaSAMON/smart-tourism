@@ -17,7 +17,6 @@ class UpdateItineraryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['sometimes', 'required', 'integer', 'exists:users,id'],
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'total_days' => ['sometimes', 'required', 'integer', 'min:1'],
             'budget' => ['sometimes', 'numeric', 'min:0'],

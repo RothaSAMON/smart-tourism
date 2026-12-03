@@ -15,17 +15,14 @@ use Illuminate\Support\Facades\DB;
 class ItineraryController extends Controller
 {
     /**
-     * Display a listing of itineraries.
+     * Display only the authenticated user's itineraries.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = Itinerary::query()
+            ->where('user_id', $request->user()->id)
             ->with(['user', 'items.attraction'])
             ->latest();
-
-        if ($request->filled('user_id')) {
-            $query->where('user_id', $request->integer('user_id'));
-        }
 
         if ($request->filled('search')) {
             $search = $request->string('search')->toString();
@@ -38,13 +35,14 @@ class ItineraryController extends Controller
     }
 
     /**
-     * Store a newly created itinerary (with optional items).
+     * Store a newly created itinerary (with optional items) for the authenticated user.
      */
     public function store(StoreItineraryRequest $request): JsonResponse
     {
         $validated = $request->validated();
         $items = $validated['items'] ?? [];
         unset($validated['items']);
+        $validated['user_id'] = $request->user()->id;
 
         $itinerary = DB::transaction(function () use ($validated, $items): Itinerary {
             $itinerary = Itinerary::create($validated);
@@ -65,18 +63,26 @@ class ItineraryController extends Controller
     }
 
     /**
-     * Display the specified itinerary with its day-by-day destinations.
+     * Display the specified itinerary if it belongs to the authenticated user.
      */
-    public function show(Itinerary $itinerary): ItineraryResource
+    public function show(Request $request, Itinerary $itinerary): ItineraryResource|JsonResponse
     {
+        if ($itinerary->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         return new ItineraryResource($itinerary->load(['user', 'items.attraction']));
     }
 
     /**
-     * Update the specified itinerary (and optionally replace its items).
+     * Update the specified itinerary if it belongs to the authenticated user.
      */
-    public function update(UpdateItineraryRequest $request, Itinerary $itinerary): ItineraryResource
+    public function update(UpdateItineraryRequest $request, Itinerary $itinerary): ItineraryResource|JsonResponse
     {
+        if ($itinerary->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $validated = $request->validated();
         $hasItems = array_key_exists('items', $validated);
         $items = $validated['items'] ?? [];
@@ -100,10 +106,14 @@ class ItineraryController extends Controller
     }
 
     /**
-     * Remove the specified itinerary.
+     * Remove the specified itinerary if it belongs to the authenticated user.
      */
-    public function destroy(Itinerary $itinerary): JsonResponse
+    public function destroy(Request $request, Itinerary $itinerary): JsonResponse
     {
+        if ($itinerary->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $itinerary->delete();
 
         return response()->json([
@@ -111,4 +121,3 @@ class ItineraryController extends Controller
         ]);
     }
 }
-

@@ -9,14 +9,19 @@ use App\Http\Resources\ItineraryItemResource;
 use App\Models\Itinerary;
 use App\Models\ItineraryItem;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ItineraryItemController extends Controller
 {
     /**
-     * Add a destination item to an itinerary.
+     * Add a destination item to the authenticated user's itinerary.
      */
     public function store(StoreItineraryItemRequest $request, Itinerary $itinerary): JsonResponse
     {
+        if ($itinerary->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $item = $itinerary->items()
             ->create($request->validated())
             ->load('attraction');
@@ -28,13 +33,17 @@ class ItineraryItemController extends Controller
     }
 
     /**
-     * Update a destination item inside an itinerary.
+     * Update a destination item inside the authenticated user's itinerary.
      */
     public function update(
         UpdateItineraryItemRequest $request,
         Itinerary $itinerary,
         ItineraryItem $item
-    ): ItineraryItemResource {
+    ): ItineraryItemResource|JsonResponse {
+        if ($itinerary->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $item->update($request->validated());
 
         return (new ItineraryItemResource($item->fresh('attraction')))
@@ -42,10 +51,14 @@ class ItineraryItemController extends Controller
     }
 
     /**
-     * Remove a destination item from an itinerary.
+     * Remove a destination item from the authenticated user's itinerary.
      */
-    public function destroy(Itinerary $itinerary, ItineraryItem $item): JsonResponse
+    public function destroy(Request $request, Itinerary $itinerary, ItineraryItem $item): JsonResponse
     {
+        if ($itinerary->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $item->delete();
 
         return response()->json([
@@ -53,4 +66,3 @@ class ItineraryItemController extends Controller
         ]);
     }
 }
-

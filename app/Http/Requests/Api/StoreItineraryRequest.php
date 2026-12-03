@@ -17,7 +17,6 @@ class StoreItineraryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['required', 'integer', 'exists:users,id'],
             'title' => ['required', 'string', 'max:255'],
             'total_days' => ['required', 'integer', 'min:1'],
             'budget' => ['sometimes', 'numeric', 'min:0'],

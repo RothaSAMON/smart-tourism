@@ -81,11 +81,38 @@ class BusinessController extends Controller
     }
 
     /**
-     * Display the specified business.
+     * Display the specified business along with related recommendations.
      */
-    public function show(Business $business): BusinessResource
+    public function show(Request $request, Business $business): BusinessResource
     {
-        return new BusinessResource($business->load(['user', 'province']));
+        $limit = min(max($request->integer('recommendations_limit', 4), 1), 12);
+
+        $recommendations = Business::query()
+            ->with(['user', 'province'])
+            ->where('status', 'active')
+            ->whereKeyNot($business->id)
+            ->orderByRaw(
+                'CASE
+                    WHEN province_id = ? AND category = ? THEN 3
+                    WHEN province_id = ? THEN 2
+                    WHEN category = ? THEN 1
+                    ELSE 0
+                END DESC',
+                [
+                    $business->province_id,
+                    $business->category,
+                    $business->province_id,
+                    $business->category,
+                ]
+            )
+            ->latest()
+            ->limit($limit)
+            ->get();
+
+        return (new BusinessResource($business->load(['user', 'province'])))
+            ->additional([
+                'recommendations' => BusinessResource::collection($recommendations),
+            ]);
     }
 
     /**
