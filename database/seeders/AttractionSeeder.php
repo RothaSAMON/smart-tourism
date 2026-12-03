@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Attraction;
 use App\Models\Category;
 use App\Models\Province;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -20,6 +21,7 @@ class AttractionSeeder extends Seeder
     {
         $provinces = Province::pluck('id', 'name');
         $categories = Category::pluck('id', 'name');
+        $creatorId = User::where('user_type', 'admin')->value('id') ?? User::value('id');
         $disk = Storage::disk('public');
 
         $seederImages = collect($disk->files('seeder'))
@@ -199,23 +201,28 @@ class AttractionSeeder extends Seeder
                 continue;
             }
 
-            $imagePath = null;
+            $images = [];
 
             if (count($seederImages) > 0) {
-                $sourceImage = $seederImages[$index % count($seederImages)];
-                $extension = pathinfo($sourceImage, PATHINFO_EXTENSION) ?: 'png';
-                $targetPath = 'attractions/'.Str::slug($item['name']).'.'.$extension;
+                $imageCount = min(2, count($seederImages));
 
-                if (! $disk->exists($targetPath)) {
-                    $disk->copy($sourceImage, $targetPath);
+                for ($i = 0; $i < $imageCount; $i++) {
+                    $sourceImage = $seederImages[($index + $i) % count($seederImages)];
+                    $extension = pathinfo($sourceImage, PATHINFO_EXTENSION) ?: 'png';
+                    $targetPath = 'attractions/'.Str::slug($item['name']).'-'.($i + 1).'.'.$extension;
+
+                    if (! $disk->exists($targetPath)) {
+                        $disk->copy($sourceImage, $targetPath);
+                    }
+
+                    $images[] = $targetPath;
                 }
-
-                $imagePath = $targetPath;
             }
 
             Attraction::updateOrCreate(
                 ['name' => $item['name']],
                 [
+                    'user_id' => $creatorId,
                     'province_id' => $provinceId,
                     'category_id' => $categoryId,
                     'description' => $item['description'],
@@ -226,7 +233,8 @@ class AttractionSeeder extends Seeder
                     'closing_hour' => $item['closing_hour'],
                     'entrance_fee' => $item['entrance_fee'],
                     'average_rating' => $item['average_rating'],
-                    'image' => $imagePath,
+                    'image' => $images[0] ?? null,
+                    'images' => $images,
                 ]
             );
         }

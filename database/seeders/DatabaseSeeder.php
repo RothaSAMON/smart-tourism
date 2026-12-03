@@ -9,6 +9,7 @@ use Database\Seeders\Permissions\BusinessPermissionSeeder;
 use Database\Seeders\Permissions\CategoryPermissionSeeder;
 use Database\Seeders\Permissions\EventPermissionSeeder;
 use Database\Seeders\Permissions\ItineraryPermissionSeeder;
+use Database\Seeders\Permissions\LogViewerPermissionSeeder;
 use Database\Seeders\Permissions\PermissionPermissionSeeder;
 use Database\Seeders\Permissions\ProvincePermissionSeeder;
 use Database\Seeders\Permissions\RolePermissionSeeder;
@@ -53,6 +54,7 @@ class DatabaseSeeder extends Seeder
             UserPermissionSeeder::class,
             RolePermissionSeeder::class,
             PermissionPermissionSeeder::class,
+            LogViewerPermissionSeeder::class,
 
             // Cambodia Tourism Data
             ProvinceSeeder::class,

@@ -62,10 +62,14 @@ class AttractionForm
                     ->maxValue(5)
                     ->step(0.01)
                     ->required(),
-                FileUpload::make('image')
+                FileUpload::make('images')
+                    ->label('Images')
                     ->image()
+                    ->multiple()
+                    ->reorderable()
                     ->disk('public')
                     ->directory('attractions')
+                    ->maxFiles(10)
                     ->nullable()
                     ->columnSpanFull(),
                 Textarea::make('description')

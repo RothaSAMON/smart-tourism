@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
+    'user_id',
     'province_id',
     'category_id',
     'name',
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'entrance_fee',
     'average_rating',
     'image',
+    'images',
 ])]
 class Attraction extends Model
 {
@@ -38,7 +40,16 @@ class Attraction extends Model
             'longitude' => 'decimal:7',
             'entrance_fee' => 'decimal:2',
             'average_rating' => 'decimal:2',
+            'images' => 'array',
         ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     /**

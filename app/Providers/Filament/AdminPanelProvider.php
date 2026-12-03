@@ -7,10 +7,12 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -45,6 +47,16 @@ class AdminPanelProvider extends PanelProvider
                     ->collapsible(),
                 NavigationGroup::make('User Management')
                     ->collapsible(),
+                NavigationGroup::make('Dev Tool')
+                    ->collapsible(),
+            ])
+            ->navigationItems([
+                NavigationItem::make('Log Viewer')
+                    ->url('/log-viewer', shouldOpenInNewTab: true)
+                    ->icon(Heroicon::OutlinedDocumentText)
+                    ->group('Dev Tool')
+                    ->sort(1)
+                    ->visible(fn (): bool => (bool) (auth()->user()?->isDeveloperRole() || auth()->user()?->canViewLogViewer())),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

@@ -12,10 +12,14 @@ class AttractionInfolist
     {
         return $schema
             ->components([
-                ImageEntry::make('image')
+                ImageEntry::make('images')
+                    ->label('Images')
                     ->disk('public')
                     ->columnSpanFull(),
                 TextEntry::make('name'),
+                TextEntry::make('user.name')
+                    ->label('Created By')
+                    ->placeholder('-'),
                 TextEntry::make('province.name')
                     ->label('Province'),
                 TextEntry::make('category.name')

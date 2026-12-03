@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\Event;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin Event
@@ -24,6 +25,11 @@ class EventResource extends JsonResource
             'province' => $this->whenLoaded('province', fn () => $this->province ? [
                 'id' => $this->province->id,
                 'name' => $this->province->name,
+                'image_url' => $this->province->image
+                    ? (str_starts_with($this->province->image, 'http')
+                        ? $this->province->image
+                        : Storage::disk('public')->url($this->province->image))
+                    : null,
             ] : null),
             'title' => $this->title,
             'description' => $this->description,

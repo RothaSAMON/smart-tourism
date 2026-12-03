@@ -19,7 +19,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable, RoleAndPermissionTrait, HasApiTokens;
+    use HasApiTokens, HasFactory, HasRoles, Notifiable, RoleAndPermissionTrait;
 
     /**
      * Get the attributes that should be cast.
@@ -32,6 +32,14 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * @return HasMany<Attraction, $this>
+     */
+    public function attractions(): HasMany
+    {
+        return $this->hasMany(Attraction::class);
     }
 
     /**

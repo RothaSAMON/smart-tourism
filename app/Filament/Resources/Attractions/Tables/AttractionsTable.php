@@ -18,9 +18,11 @@ class AttractionsTable
     {
         return $table
             ->columns([
-                ImageColumn::make('image')
+                ImageColumn::make('images')
                     ->disk('public')
-                    ->circular(),
+                    ->circular()
+                    ->stacked()
+                    ->limit(3),
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
@@ -32,6 +34,12 @@ class AttractionsTable
                     ->label('Category')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('user.name')
+                    ->label('Created By')
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('entrance_fee')
                     ->money('USD')
                     ->sortable(),

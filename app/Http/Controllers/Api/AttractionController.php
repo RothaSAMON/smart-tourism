@@ -20,8 +20,12 @@ class AttractionController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = Attraction::query()
-            ->with(['province', 'category'])
+            ->with(['user', 'province', 'category'])
             ->latest();
+
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->integer('user_id'));
+        }
 
         if ($request->filled('province_id')) {
             $query->where('province_id', $request->integer('province_id'));
@@ -40,23 +44,39 @@ class AttractionController extends Controller
             });
         }
 
-        $perPage = min(max($request->integer('per_page', 10), 1), 100);
+        $perPage = min(max($request->integer('per_page', 15), 1), 100);
 
         return AttractionResource::collection($query->paginate($perPage));
     }
 
     /**
-     * Store a newly created attraction.
+     * Store a newly created attraction (supports multi-image upload via `images[]`).
      */
     public function store(StoreAttractionRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $data['user_id'] = $request->user()->id;
+
+        $storedImages = [];
+
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images') as $image) {
+                $storedImages[] = $image->store('attractions', 'public');
+            }
+        }
 
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('attractions', 'public');
+            if (count($storedImages) === 0) {
+                $storedImages[] = $data['image'];
+            }
+        } elseif (count($storedImages) > 0) {
+            $data['image'] = $storedImages[0];
         }
 
-        $attraction = Attraction::create($data)->load(['province', 'category']);
+        $data['images'] = $storedImages;
+
+        $attraction = Attraction::create($data)->load(['user', 'province', 'category']);
 
         return (new AttractionResource($attraction))
             ->additional(['message' => 'Attraction created successfully.'])
@@ -69,15 +89,37 @@ class AttractionController extends Controller
      */
     public function show(Attraction $attraction): AttractionResource
     {
-        return new AttractionResource($attraction->load(['province', 'category']));
+        return new AttractionResource($attraction->load(['user', 'province', 'category']));
     }
 
     /**
-     * Update the specified attraction.
+     * Update the specified attraction (only creator or Developer/Admin).
      */
-    public function update(UpdateAttractionRequest $request, Attraction $attraction): AttractionResource
+    public function update(UpdateAttractionRequest $request, Attraction $attraction): AttractionResource|JsonResponse
     {
+        $user = $request->user();
+
+        if (! $user->isDeveloperRole() && ! $user->isAdminRole() && $attraction->user_id !== $user->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
         $data = $request->validated();
+
+        if ($request->hasFile('images')) {
+            $this->deleteStoredImages($attraction->images ?? []);
+
+            $storedImages = [];
+
+            foreach ($request->file('images') as $image) {
+                $storedImages[] = $image->store('attractions', 'public');
+            }
+
+            $data['images'] = $storedImages;
+
+            if (! $request->hasFile('image')) {
+                $data['image'] = $storedImages[0] ?? null;
+            }
+        }
 
         if ($request->hasFile('image')) {
             if ($attraction->image && ! str_starts_with($attraction->image, 'http')) {
@@ -89,23 +131,43 @@ class AttractionController extends Controller
 
         $attraction->update($data);
 
-        return (new AttractionResource($attraction->fresh(['province', 'category'])))
+        return (new AttractionResource($attraction->fresh(['user', 'province', 'category'])))
             ->additional(['message' => 'Attraction updated successfully.']);
     }
 
     /**
-     * Remove the specified attraction.
+     * Remove the specified attraction (only creator or Developer/Admin).
      */
-    public function destroy(Attraction $attraction): JsonResponse
+    public function destroy(Request $request, Attraction $attraction): JsonResponse
     {
-        if ($attraction->image && ! str_starts_with($attraction->image, 'http')) {
-            Storage::disk('public')->delete($attraction->image);
+        $user = $request->user();
+
+        if (! $user->isDeveloperRole() && ! $user->isAdminRole() && $attraction->user_id !== $user->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
         }
 
+        $paths = array_unique(array_filter([
+            $attraction->image,
+            ...($attraction->images ?? []),
+        ]));
+
+        $this->deleteStoredImages($paths);
         $attraction->delete();
 
         return response()->json([
             'message' => 'Attraction deleted successfully.',
         ]);
+    }
+
+    /**
+     * @param  array<int, string>  $images
+     */
+    private function deleteStoredImages(array $images): void
+    {
+        foreach ($images as $path) {
+            if (is_string($path) && $path !== '' && ! str_starts_with($path, 'http')) {
+                Storage::disk('public')->delete($path);
+            }
+        }
     }
 }

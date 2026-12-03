@@ -29,6 +29,8 @@ class StoreAttractionRequest extends FormRequest
             'entrance_fee' => ['sometimes', 'numeric', 'min:0'],
             'average_rating' => ['sometimes', 'numeric', 'between:0,5'],
             'image' => ['nullable', 'image', 'max:4096'],
+            'images' => ['nullable', 'array', 'max:10'],
+            'images.*' => ['image', 'max:4096'],
         ];
     }
 }
