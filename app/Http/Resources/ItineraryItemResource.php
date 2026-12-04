@@ -34,10 +34,11 @@ class ItineraryItemResource extends JsonResource
                 'image_url' => $this->attraction->image
                     ? (str_starts_with($this->attraction->image, 'http')
                         ? $this->attraction->image
-                        : Storage::disk('public')->url($this->attraction->image))
+                        : (str_starts_with($this->attraction->image, 'images/')
+                            ? asset($this->attraction->image)
+                            : Storage::disk('public')->url($this->attraction->image)))
                     : null,
             ]),
         ];
     }
 }
-

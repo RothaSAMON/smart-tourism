@@ -28,7 +28,9 @@ class CategoryResource extends JsonResource
             'image_url' => $this->image
                 ? (str_starts_with($this->image, 'http')
                     ? $this->image
-                    : Storage::disk('public')->url($this->image))
+                    : (str_starts_with($this->image, 'images/')
+                        ? asset($this->image)
+                        : Storage::disk('public')->url($this->image)))
                 : null,
             'attractions_count' => $this->whenCounted('attractions'),
             'created_at' => $this->created_at?->toISOString(),

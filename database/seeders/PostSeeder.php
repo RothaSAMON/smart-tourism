@@ -35,8 +35,8 @@ class PostSeeder extends Seeder
                 'caption' => 'Woke up at 4:30 AM to catch sunrise over Angkor Wat — truly unforgettable! #AngkorWat #SiemReap #Cambodia',
                 'hashtags' => ['AngkorWat', 'SiemReap', 'Cambodia', 'Sunrise'],
                 'images' => [
-                    'seeder/attractions/angkor-wat-1.jpg',
-                    'seeder/attractions/angkor-wat-2.jpg',
+                    'images/seeder/attractions/angkor-wat-1.jpg',
+                    'images/seeder/attractions/angkor-wat-2.jpg',
                 ],
                 'comments' => [
                     'Amazing shot! Sunrise at Angkor Wat is always magical.',
@@ -49,8 +49,8 @@ class PostSeeder extends Seeder
                 'caption' => 'Crystal clear turquoise water and white sand at Koh Rong Island today. Pure paradise! #KohRong #IslandLife #Cambodia',
                 'hashtags' => ['KohRong', 'IslandLife', 'Cambodia', 'Beach'],
                 'images' => [
-                    'seeder/attractions/koh-rong-island-1.jpg',
-                    'seeder/attractions/koh-rong-island-2.jpg',
+                    'images/seeder/attractions/koh-rong-island-1.jpg',
+                    'images/seeder/attractions/koh-rong-island-2.jpg',
                 ],
                 'comments' => [
                     'Which ferry did you take from Sihanoukville?',
@@ -62,8 +62,8 @@ class PostSeeder extends Seeder
                 'caption' => 'Fresh blue crab with Kampot green pepper straight from Kep Crab Market. Best seafood in Cambodia! #Kep #KampotPepper #Foodie',
                 'hashtags' => ['Kep', 'KampotPepper', 'Foodie', 'CambodiaFood'],
                 'images' => [
-                    'seeder/attractions/kep-crab-market-1.jpg',
-                    'seeder/attractions/kep-crab-market-2.jpg',
+                    'images/seeder/attractions/kep-crab-market-1.jpg',
+                    'images/seeder/attractions/kep-crab-market-2.jpg',
                 ],
                 'comments' => [
                     'My favorite dish in Kep!',
@@ -76,8 +76,8 @@ class PostSeeder extends Seeder
                 'caption' => 'Exploring the golden roofs and peaceful gardens of the Royal Palace in Phnom Penh. #PhnomPenh #RoyalPalace #KhmerCulture',
                 'hashtags' => ['PhnomPenh', 'RoyalPalace', 'KhmerCulture'],
                 'images' => [
-                    'seeder/attractions/royal-palace-of-cambodia-1.jpg',
-                    'seeder/attractions/royal-palace-of-cambodia-2.jpg',
+                    'images/seeder/attractions/royal-palace-of-cambodia-1.jpg',
+                    'images/seeder/attractions/royal-palace-of-cambodia-2.jpg',
                 ],
                 'comments' => [
                     'So peaceful in the morning!',
@@ -89,8 +89,8 @@ class PostSeeder extends Seeder
                 'caption' => 'Cool highland breeze and the mighty Bousra Waterfall in Mondulkiri! Nature lovers must visit. #Mondulkiri #BousraWaterfall #EcoTourism',
                 'hashtags' => ['Mondulkiri', 'BousraWaterfall', 'EcoTourism', 'Nature'],
                 'images' => [
-                    'seeder/attractions/bousra-waterfall-1.jpg',
-                    'seeder/attractions/bousra-waterfall-2.jpg',
+                    'images/seeder/attractions/bousra-waterfall-1.jpg',
+                    'images/seeder/attractions/bousra-waterfall-2.jpg',
                 ],
                 'comments' => [
                     'How are the roads to Bousra Waterfall this season?',

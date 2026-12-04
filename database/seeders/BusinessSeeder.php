@@ -41,8 +41,8 @@ class BusinessSeeder extends Seeder
                 'website' => 'https://angkorheritage.example.kh',
                 'status' => 'active',
                 'images' => [
-                    'seeder/businesses/angkor-heritage-boutique-hotel-1.jpg',
-                    'seeder/businesses/angkor-heritage-boutique-hotel-2.jpg',
+                    'images/seeder/businesses/angkor-heritage-boutique-hotel-1.jpg',
+                    'images/seeder/businesses/angkor-heritage-boutique-hotel-2.jpg',
                 ],
             ],
             [
@@ -56,8 +56,8 @@ class BusinessSeeder extends Seeder
                 'website' => 'https://khmerkitchen.example.kh',
                 'status' => 'active',
                 'images' => [
-                    'seeder/businesses/khmer-kitchen-restaurant-1.jpg',
-                    'seeder/businesses/khmer-kitchen-restaurant-2.jpg',
+                    'images/seeder/businesses/khmer-kitchen-restaurant-1.jpg',
+                    'images/seeder/businesses/khmer-kitchen-restaurant-2.jpg',
                 ],
             ],
             [
@@ -71,8 +71,8 @@ class BusinessSeeder extends Seeder
                 'website' => 'https://mekongtours.example.kh',
                 'status' => 'active',
                 'images' => [
-                    'seeder/businesses/mekong-riverfront-tours-1.jpg',
-                    'seeder/businesses/mekong-riverfront-tours-2.jpg',
+                    'images/seeder/businesses/mekong-riverfront-tours-1.jpg',
+                    'images/seeder/businesses/mekong-riverfront-tours-2.jpg',
                 ],
             ],
             [
@@ -86,8 +86,8 @@ class BusinessSeeder extends Seeder
                 'website' => 'https://kampotecolodge.example.kh',
                 'status' => 'active',
                 'images' => [
-                    'seeder/businesses/kampot-pepper-eco-lodge-1.jpg',
-                    'seeder/businesses/kampot-pepper-eco-lodge-2.jpg',
+                    'images/seeder/businesses/kampot-pepper-eco-lodge-1.jpg',
+                    'images/seeder/businesses/kampot-pepper-eco-lodge-2.jpg',
                 ],
             ],
             [
@@ -101,8 +101,8 @@ class BusinessSeeder extends Seeder
                 'website' => 'https://kohrongdive.example.kh',
                 'status' => 'active',
                 'images' => [
-                    'seeder/businesses/koh-rong-dive-snorkel-center-1.jpg',
-                    'seeder/businesses/koh-rong-dive-snorkel-center-2.jpg',
+                    'images/seeder/businesses/koh-rong-dive-snorkel-center-1.jpg',
+                    'images/seeder/businesses/koh-rong-dive-snorkel-center-2.jpg',
                 ],
             ],
             [
@@ -116,8 +116,8 @@ class BusinessSeeder extends Seeder
                 'website' => 'https://kepseaside.example.kh',
                 'status' => 'pending',
                 'images' => [
-                    'seeder/businesses/kep-seaside-resort-1.jpg',
-                    'seeder/businesses/kep-seaside-resort-2.jpg',
+                    'images/seeder/businesses/kep-seaside-resort-1.jpg',
+                    'images/seeder/businesses/kep-seaside-resort-2.jpg',
                 ],
             ],
         ];

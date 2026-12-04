@@ -25,7 +25,7 @@ class EventSeeder extends Seeder
                 'start_date' => '2026-11-23',
                 'end_date' => '2026-11-25',
                 'location' => 'Sisowath Quay Riverfront, Phnom Penh',
-                'image' => 'seeder/events/bon-om-touk-cambodian-water-festival.jpg',
+                'image' => 'images/seeder/events/bon-om-touk-cambodian-water-festival.jpg',
             ],
             [
                 'province' => 'Siem Reap',
@@ -34,7 +34,7 @@ class EventSeeder extends Seeder
                 'start_date' => '2027-04-14',
                 'end_date' => '2027-04-16',
                 'location' => 'Angkor Wat & Siem Reap Riverside',
-                'image' => 'seeder/events/angkor-sankranta-khmer-new-year.jpg',
+                'image' => 'images/seeder/events/angkor-sankranta-khmer-new-year.jpg',
             ],
             [
                 'province' => 'Siem Reap',
@@ -43,7 +43,7 @@ class EventSeeder extends Seeder
                 'start_date' => '2026-12-06',
                 'end_date' => '2026-12-06',
                 'location' => 'Central Sanctuary of Angkor Wat, Siem Reap',
-                'image' => 'seeder/events/angkor-wat-international-half-marathon.jpg',
+                'image' => 'images/seeder/events/angkor-wat-international-half-marathon.jpg',
             ],
             [
                 'province' => 'Preah Sihanouk',
@@ -52,7 +52,7 @@ class EventSeeder extends Seeder
                 'start_date' => '2026-12-18',
                 'end_date' => '2026-12-20',
                 'location' => 'Ochheuteal Beach, Sihanoukville',
-                'image' => 'seeder/events/cambodia-sea-festival.jpg',
+                'image' => 'images/seeder/events/cambodia-sea-festival.jpg',
             ],
             [
                 'province' => 'Kampot',
@@ -61,7 +61,7 @@ class EventSeeder extends Seeder
                 'start_date' => '2026-11-27',
                 'end_date' => '2026-11-29',
                 'location' => 'Old Town Riverside, Kampot',
-                'image' => 'seeder/events/kampot-writers-readers-festival.jpg',
+                'image' => 'images/seeder/events/kampot-writers-readers-festival.jpg',
             ],
             [
                 'province' => 'Battambang',
@@ -70,7 +70,7 @@ class EventSeeder extends Seeder
                 'start_date' => '2027-02-12',
                 'end_date' => '2027-02-18',
                 'location' => 'Phare Campus, Anh Chanh Village, Battambang',
-                'image' => 'seeder/events/phare-ponleu-selpak-cultural-week.jpg',
+                'image' => 'images/seeder/events/phare-ponleu-selpak-cultural-week.jpg',
             ],
         ];
 

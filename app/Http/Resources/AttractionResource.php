@@ -29,7 +29,9 @@ class AttractionResource extends JsonResource
 
         $toUrl = fn (string $path): string => str_starts_with($path, 'http')
             ? $path
-            : Storage::disk('public')->url($path);
+            : (str_starts_with($path, 'images/')
+                ? asset($path)
+                : Storage::disk('public')->url($path));
 
         return [
             'id' => $this->id,
