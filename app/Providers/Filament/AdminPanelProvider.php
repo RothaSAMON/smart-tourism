@@ -45,6 +45,8 @@ class AdminPanelProvider extends PanelProvider
                     ->collapsible(),
                 NavigationGroup::make('Services & Bookings')
                     ->collapsible(),
+                NavigationGroup::make('Community')
+                    ->collapsible(),
                 NavigationGroup::make('User Management')
                     ->collapsible(),
                 NavigationGroup::make('Dev Tool')

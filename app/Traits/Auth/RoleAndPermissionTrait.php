@@ -11,6 +11,7 @@ use App\Traits\Permissions\EventPermissionTrait;
 use App\Traits\Permissions\ItineraryPermissionTrait;
 use App\Traits\Permissions\LogViewerPermissionTrait;
 use App\Traits\Permissions\PermissionPermissionTrait;
+use App\Traits\Permissions\PostPermissionTrait;
 use App\Traits\Permissions\ProvincePermissionTrait;
 use App\Traits\Permissions\RolePermissionTrait;
 use App\Traits\Permissions\TagPermissionTrait;
@@ -26,6 +27,7 @@ trait RoleAndPermissionTrait
     use ItineraryPermissionTrait;
     use LogViewerPermissionTrait;
     use PermissionPermissionTrait;
+    use PostPermissionTrait;
     use ProvincePermissionTrait;
     use RolePermissionTrait;
     use TagPermissionTrait;

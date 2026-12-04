@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\ItineraryController;
 use App\Http\Controllers\Api\ItineraryItemController;
+use App\Http\Controllers\Api\PostCommentController;
+use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\ProvinceController;
 use App\Http\Middleware\CheckAuthStatus;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +27,8 @@ Route::apiResource('categories', CategoryController::class)->only(['index', 'sho
 Route::apiResource('attractions', AttractionController::class)->only(['index', 'show']);
 Route::apiResource('businesses', BusinessController::class)->only(['index', 'show']);
 Route::apiResource('events', EventController::class)->only(['index', 'show']);
+Route::apiResource('posts', PostController::class)->only(['index', 'show']);
+Route::get('posts/{post}/comments', [PostCommentController::class, 'index']);
 
 /*
 * Protected Routes
@@ -45,5 +49,10 @@ Route::middleware(['auth:api', CheckAuthStatus::class])->group(function (): void
     Route::scopeBindings()->group(function (): void {
         Route::apiResource('itineraries.items', ItineraryItemController::class)
             ->only(['store', 'update', 'destroy']);
+        Route::apiResource('posts.comments', PostCommentController::class)
+            ->only(['store', 'destroy']);
     });
+
+    Route::apiResource('posts', PostController::class)->only(['store', 'update', 'destroy']);
+    Route::post('posts/{post}/like', [PostController::class, 'toggleLike']);
 });

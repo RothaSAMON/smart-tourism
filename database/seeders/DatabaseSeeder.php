@@ -11,6 +11,7 @@ use Database\Seeders\Permissions\EventPermissionSeeder;
 use Database\Seeders\Permissions\ItineraryPermissionSeeder;
 use Database\Seeders\Permissions\LogViewerPermissionSeeder;
 use Database\Seeders\Permissions\PermissionPermissionSeeder;
+use Database\Seeders\Permissions\PostPermissionSeeder;
 use Database\Seeders\Permissions\ProvincePermissionSeeder;
 use Database\Seeders\Permissions\RolePermissionSeeder;
 use Database\Seeders\Permissions\TagPermissionSeeder;
@@ -51,6 +52,7 @@ class DatabaseSeeder extends Seeder
             EventPermissionSeeder::class,
             BookingPermissionSeeder::class,
             ItineraryPermissionSeeder::class,
+            PostPermissionSeeder::class,
             UserPermissionSeeder::class,
             RolePermissionSeeder::class,
             PermissionPermissionSeeder::class,
@@ -65,6 +67,7 @@ class DatabaseSeeder extends Seeder
             EventSeeder::class,
             BookingSeeder::class,
             ItinerarySeeder::class,
+            PostSeeder::class,
         ]);
     }
 }
