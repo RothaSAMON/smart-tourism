@@ -20,6 +20,10 @@ class PostsTable
             ->columns([
                 ImageColumn::make('images')
                     ->disk('public')
+                    ->getStateUsing(fn ($record): array => array_map(
+                        fn (string $path): string => str_starts_with($path, 'images/') ? asset($path) : $path,
+                        is_array($record->images) ? $record->images : []
+                    ))
                     ->circular()
                     ->stacked()
                     ->limit(3),

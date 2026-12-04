@@ -14,6 +14,10 @@ class BusinessInfolist
             ->components([
                 ImageEntry::make('images')
                     ->disk('public')
+                    ->getStateUsing(fn ($record): array => array_map(
+                        fn (string $path): string => str_starts_with($path, 'images/') ? asset($path) : $path,
+                        is_array($record->images) ? $record->images : []
+                    ))
                     ->columnSpanFull(),
                 TextEntry::make('name'),
                 TextEntry::make('user.name')

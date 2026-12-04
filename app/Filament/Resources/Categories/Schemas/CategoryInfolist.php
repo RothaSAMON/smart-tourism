@@ -14,6 +14,9 @@ class CategoryInfolist
             ->components([
                 ImageEntry::make('image')
                     ->disk('public')
+                    ->getStateUsing(fn ($record): ?string => $record->image && str_starts_with($record->image, 'images/')
+                        ? asset($record->image)
+                        : $record->image)
                     ->columnSpanFull(),
                 TextEntry::make('name'),
                 TextEntry::make('status')

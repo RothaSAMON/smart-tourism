@@ -20,6 +20,9 @@ class EventsTable
             ->columns([
                 ImageColumn::make('image')
                     ->disk('public')
+                    ->getStateUsing(fn ($record): ?string => $record->image && str_starts_with($record->image, 'images/')
+                        ? asset($record->image)
+                        : $record->image)
                     ->circular(),
                 TextColumn::make('title')
                     ->searchable()
