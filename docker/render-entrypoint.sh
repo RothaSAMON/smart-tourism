@@ -27,6 +27,33 @@ if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
     php artisan migrate --force
 fi
 
+# Run database seeders automatically if enabled (all seeders are idempotent)
+if [ "${RUN_SEEDERS:-false}" = "true" ]; then
+    php artisan db:seed --force
+fi
+
+# Ensure Passport personal access client exists for the 'users' provider
+if [ "${RUN_MIGRATIONS:-false}" = "true" ] || [ "${RUN_SEEDERS:-false}" = "true" ]; then
+    HAS_CLIENT=$(php -r '
+        require "vendor/autoload.php";
+        $app = require "bootstrap/app.php";
+        $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        try {
+            $exists = Illuminate\Support\Facades\DB::table("oauth_clients")
+                ->where("provider", "users")
+                ->where("grant_types", "like", "%personal_access%")
+                ->exists();
+            echo $exists ? "1" : "0";
+        } catch (Throwable $e) {
+            echo "0";
+        }
+    ')
+
+    if [ "${HAS_CLIENT}" != "1" ]; then
+        php artisan passport:client --personal --provider=users --name="Personal Access Client" --no-interaction || true
+    fi
+fi
+
 # Cache Laravel & Filament config/routes/views for production
 php artisan config:cache
 php artisan route:cache
