@@ -20,17 +20,20 @@ class ProvincePermissionSeeder extends Seeder
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $guardName = config('auth.defaults.guard') ?: 'web';
-        $roles = [
-            Role::firstOrCreate(['name' => RoleEnum::DEVELOPER->value, 'guard_name' => $guardName])->id,
-            Role::firstOrCreate(['name' => RoleEnum::ADMIN->value, 'guard_name' => $guardName])->id,
-            // Role::firstOrCreate(['name' => RoleEnum::BUSINESS_OWNER->value, 'guard_name' => $guardName])->id,
-            // Role::firstOrCreate(['name' => RoleEnum::USER->value, 'guard_name' => $guardName])->id,
-        ];
+        $developerId = Role::firstOrCreate(['name' => RoleEnum::DEVELOPER->value, 'guard_name' => $guardName])->id;
+        $adminId = Role::firstOrCreate(['name' => RoleEnum::ADMIN->value, 'guard_name' => $guardName])->id;
+        $userId = Role::firstOrCreate(['name' => RoleEnum::USER->value, 'guard_name' => $guardName])->id;
 
         $permissionName = 'provinces';
-        $actions = ['view', 'preview', 'create', 'edit', 'delete'];
+        $actionRoles = [
+            'view' => [$developerId, $adminId, $userId],
+            'preview' => [$developerId, $adminId, $userId],
+            'create' => [$developerId, $adminId],
+            'edit' => [$developerId, $adminId],
+            'delete' => [$developerId, $adminId],
+        ];
 
-        foreach ($actions as $action) {
+        foreach ($actionRoles as $action => $roles) {
             $this->generatePermission(
                 ['name' => "$action $permissionName"],
                 ['guard_name' => $guardName, 'type' => $permissionName],
