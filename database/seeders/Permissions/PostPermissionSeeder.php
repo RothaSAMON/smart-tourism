@@ -22,9 +22,9 @@ class PostPermissionSeeder extends Seeder
         $guardName = config('auth.defaults.guard') ?: 'web';
         $roles = [
             Role::firstOrCreate(['name' => RoleEnum::DEVELOPER->value, 'guard_name' => $guardName])->id,
-            // Role::firstOrCreate(['name' => RoleEnum::ADMIN->value, 'guard_name' => $guardName])->id,
-            // Role::firstOrCreate(['name' => RoleEnum::BUSINESS_OWNER->value, 'guard_name' => $guardName])->id,
-            // Role::firstOrCreate(['name' => RoleEnum::USER->value, 'guard_name' => $guardName])->id,
+            Role::firstOrCreate(['name' => RoleEnum::ADMIN->value, 'guard_name' => $guardName])->id,
+            Role::firstOrCreate(['name' => RoleEnum::BUSINESS_OWNER->value, 'guard_name' => $guardName])->id,
+            Role::firstOrCreate(['name' => RoleEnum::USER->value, 'guard_name' => $guardName])->id,
         ];
 
         $permissionName = 'posts';

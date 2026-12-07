@@ -20,20 +20,24 @@ class BusinessPermissionSeeder extends Seeder
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $guardName = config('auth.defaults.guard') ?: 'web';
-        $roles = [
-            Role::firstOrCreate(['name' => RoleEnum::DEVELOPER->value, 'guard_name' => $guardName])->id,
-            // Role::firstOrCreate(['name' => RoleEnum::ADMIN->value, 'guard_name' => $guardName])->id,
-            // Role::firstOrCreate(['name' => RoleEnum::BUSINESS_OWNER->value, 'guard_name' => $guardName])->id,
-            // Role::firstOrCreate(['name' => RoleEnum::USER->value, 'guard_name' => $guardName])->id,
-        ];
+        $developerId = Role::firstOrCreate(['name' => RoleEnum::DEVELOPER->value, 'guard_name' => $guardName])->id;
+        $adminId = Role::firstOrCreate(['name' => RoleEnum::ADMIN->value, 'guard_name' => $guardName])->id;
+        $businessOwnerId = Role::firstOrCreate(['name' => RoleEnum::BUSINESS_OWNER->value, 'guard_name' => $guardName])->id;
+        $userId = Role::firstOrCreate(['name' => RoleEnum::USER->value, 'guard_name' => $guardName])->id;
 
         $permissionName = 'businesses';
-        $actions = ['view', 'preview', 'create', 'edit', 'delete'];
+        $actionRoles = [
+            'view' => [$developerId, $adminId, $businessOwnerId, $userId],
+            'preview' => [$developerId, $adminId, $businessOwnerId, $userId],
+            'create' => [$developerId, $adminId, $businessOwnerId],
+            'edit' => [$developerId, $adminId, $businessOwnerId],
+            'delete' => [$developerId, $adminId, $businessOwnerId],
+        ];
 
-        foreach ($actions as $action) {
+        foreach ($actionRoles as $action => $roles) {
             $this->generatePermission(
                 ['name' => "$action $permissionName"],
-                ['guard_name' => $guardName, 'type' => $permissionName],
+                ['guard_name' => $guardName],
                 $roles
             );
         }
