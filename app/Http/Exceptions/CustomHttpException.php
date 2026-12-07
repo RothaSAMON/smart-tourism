@@ -2,23 +2,25 @@
 
 namespace App\Http\Exceptions;
 
-use App\Enum\ErrorCodeEnum;
-use Exception;
-use Illuminate\Http\Request;
+use App\Enums\ErrorCodeEnum;
 use App\Libraries\ResponseLib;
+use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 
 class CustomHttpException extends Exception
 {
     protected $errorCode;
+
     protected $statusCode;
+
     protected $field;
 
     /**
-     * @param string $message The human-readable description
-     * @param string $errorCode The machine-readable code
+     * @param  string  $message  The human-readable description
+     * @param  string  $errorCode  The machine-readable code
      */
     public function __construct(string $message, string $errorCode, ?string $field = null)
     {
@@ -36,8 +38,8 @@ class CustomHttpException extends Exception
         $field = $this->field ?: 'message';
         if ($request->expectsJson()) {
             return ResponseLib::validateError([
-                    $field => $this->getMessage(),
-                    'code' => $this->errorCode,
+                $field => $this->getMessage(),
+                'code' => $this->errorCode,
             ], $this->statusCode);
         }
 
@@ -45,7 +47,7 @@ class CustomHttpException extends Exception
             ->withInput()
             ->withErrors([
                 $field => $this->getMessage(),
-                'code' => $this->errorCode
+                'code' => $this->errorCode,
             ]);
     }
 
@@ -53,7 +55,7 @@ class CustomHttpException extends Exception
     {
         return $this->errorCode;
     }
-    
+
     public function getStatusCode(): int
     {
         return $this->statusCode;

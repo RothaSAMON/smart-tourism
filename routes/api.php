@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ItineraryItemController;
 use App\Http\Controllers\Api\PostCommentController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\ProvinceController;
+use App\Http\Controllers\Api\SocialAuthController;
 use App\Http\Middleware\CheckAuthStatus;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,15 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('auth')->group(function (): void {
     Route::post('register', [AuthUserController::class, 'register']);
     Route::post('login', [AuthUserController::class, 'login']);
+
+    Route::prefix('social/{provider}')
+        ->middleware('throttle:20,1')
+        ->name('auth.social.')
+        ->group(function (): void {
+            Route::get('redirect', [SocialAuthController::class, 'redirect'])->name('redirect');
+            Route::get('callback', [SocialAuthController::class, 'callback'])->name('callback');
+            Route::post('token', [SocialAuthController::class, 'loginWithToken'])->name('token');
+        });
 });
 
 Route::apiResource('provinces', ProvinceController::class)->only(['index', 'show']);
