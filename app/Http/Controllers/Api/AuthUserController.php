@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\User\AuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -23,7 +24,7 @@ class AuthUserController extends Controller
 {
     public function authorizeUser(Request $req)
     {
-        $user = $req->user()->load(['roles.permissions', 'permissions']);
+        $user = $req->user()->load(['roles.permissions', 'permissions', 'userAddon']);
 
         $userData = (new AuthResource($user))->resolve($req);
         $userPermissions = $user->getAllPermissions()->pluck('name')->flip();
@@ -85,7 +86,7 @@ class AuthUserController extends Controller
                 $user->assignRole($role);
             }
 
-            $user->refresh()->load('roles');
+            $user->refresh()->load(['roles', 'userAddon']);
 
             $res = $user->createToken('auth-token');
 
@@ -133,7 +134,7 @@ class AuthUserController extends Controller
 
         try {
             $user = AuthService::authenticate($req->email, $req->password);
-            $user->load('roles');
+            $user->load(['roles', 'userAddon']);
 
             $res = $user->createToken('auth-token');
 
@@ -221,6 +222,7 @@ class AuthUserController extends Controller
             'name' => ['sometimes', 'string', 'max:255'],
             'email' => ['sometimes', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:20'],
+            'profile_picture' => ['nullable', 'image', 'max:4096'],
             'new_password' => ['nullable', 'confirmed', 'min:8'],
             'auth_password' => ['required_with:new_password', 'string'],
         ]);
@@ -250,7 +252,26 @@ class AuthUserController extends Controller
             }
 
             $user->save();
-            $user->load('roles');
+
+            if ($req->hasFile('profile_picture')) {
+                $existingAddon = $user->userAddon()->first();
+                $storedPath = $req->file('profile_picture')->store('profiles', 'public');
+
+                if ($storedPath === false) {
+                    throw new \RuntimeException('Failed to store profile picture.');
+                }
+
+                $user->userAddon()->updateOrCreate(
+                    ['user_id' => $user->id],
+                    ['profile_path' => $storedPath],
+                );
+
+                if ($existingAddon?->isStoredLocally() && $existingAddon->profile_path !== $storedPath) {
+                    Storage::disk('public')->delete($existingAddon->profile_path);
+                }
+            }
+
+            $user->load(['roles', 'userAddon']);
 
             return ResponseLib::success(
                 message: 'Account updated successfully.',

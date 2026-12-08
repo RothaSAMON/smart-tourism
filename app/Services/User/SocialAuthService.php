@@ -10,6 +10,7 @@ use App\Http\Exceptions\CustomHttpException;
 use App\Libraries\ExceptionLib;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Models\UserAddon;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -52,8 +53,9 @@ class SocialAuthService
 
                 $this->ensureUserIsActive($user);
                 $this->syncSocialAccount($socialAccount, $socialiteUser);
+                $this->syncProfilePicture($user, $socialiteUser);
 
-                return $user->load('roles');
+                return $user->load(['roles', 'userAddon']);
             }
 
             $user = User::query()->where('email', $email)->first();
@@ -74,8 +76,9 @@ class SocialAuthService
                 }
 
                 $this->upsertSocialAccount($user, $provider, $providerId, $socialiteUser);
+                $this->syncProfilePicture($user, $socialiteUser);
 
-                return $user->load('roles');
+                return $user->load(['roles', 'userAddon']);
             }
 
             $user = User::query()->create([
@@ -101,8 +104,9 @@ class SocialAuthService
             }
 
             $this->upsertSocialAccount($user, $provider, $providerId, $socialiteUser);
+            $this->syncProfilePicture($user, $socialiteUser);
 
-            return $user->refresh()->load('roles');
+            return $user->refresh()->load(['roles', 'userAddon']);
         });
     }
 
@@ -127,7 +131,7 @@ class SocialAuthService
             'provider_token' => $tokenData['provider_token'] ?? $socialAccount->provider_token,
             'provider_refresh_token' => $tokenData['provider_refresh_token'] ?? $socialAccount->provider_refresh_token,
             'token_expires_at' => $tokenData['token_expires_at'] ?? $socialAccount->token_expires_at,
-            'avatar' => $socialiteUser->getAvatar() ?? $socialAccount->avatar,
+            'avatar' => $this->extractProfilePictureUrl($socialiteUser) ?? $socialAccount->avatar,
         ]);
 
         $socialAccount->save();
@@ -156,9 +160,48 @@ class SocialAuthService
                 'provider_token' => $tokenData['provider_token'] ?? $existing?->provider_token,
                 'provider_refresh_token' => $tokenData['provider_refresh_token'] ?? $existing?->provider_refresh_token,
                 'token_expires_at' => $tokenData['token_expires_at'] ?? $existing?->token_expires_at,
-                'avatar' => $socialiteUser->getAvatar() ?? $existing?->avatar,
+                'avatar' => $this->extractProfilePictureUrl($socialiteUser) ?? $existing?->avatar,
             ],
         );
+    }
+
+    private function syncProfilePicture(User $user, SocialiteUser $socialiteUser): void
+    {
+        $existingAddon = $user->userAddon()->first();
+
+        if (filled($existingAddon?->profile_path)) {
+            return;
+        }
+
+        $pictureUrl = $this->extractProfilePictureUrl($socialiteUser);
+
+        if ($pictureUrl === null) {
+            return;
+        }
+
+        UserAddon::query()->updateOrCreate(
+            ['user_id' => $user->id],
+            ['profile_path' => $pictureUrl],
+        );
+    }
+
+    private function extractProfilePictureUrl(SocialiteUser $socialiteUser): ?string
+    {
+        $avatar = $socialiteUser->getAvatar();
+
+        if (is_string($avatar) && trim($avatar) !== '') {
+            return trim($avatar);
+        }
+
+        if ($socialiteUser instanceof AbstractUser) {
+            $raw = $socialiteUser->getRaw();
+
+            if (is_array($raw) && is_string($raw['picture'] ?? null) && trim($raw['picture']) !== '') {
+                return trim($raw['picture']);
+            }
+        }
+
+        return null;
     }
 
     /**
