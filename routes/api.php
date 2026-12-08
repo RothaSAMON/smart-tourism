@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\BusinessController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\ItineraryController;
 use App\Http\Controllers\Api\ItineraryItemController;
 use App\Http\Controllers\Api\PostCommentController;
@@ -65,4 +66,9 @@ Route::middleware(['auth:api', CheckAuthStatus::class])->group(function (): void
 
     Route::apiResource('posts', PostController::class)->only(['store', 'update', 'destroy']);
     Route::post('posts/{post}/like', [PostController::class, 'toggleLike']);
+
+    // Favorites (Attractions, Businesses, Events)
+    Route::get('favorites', [FavoriteController::class, 'index']);
+    Route::post('favorites/toggle', [FavoriteController::class, 'toggle']);
+    Route::delete('favorites/{favorite}', [FavoriteController::class, 'destroy']);
 });

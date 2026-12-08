@@ -81,4 +81,8 @@ class User extends Authenticatable
     {
         return $this->hasMany(SocialAccount::class);
     }
+    public function favorites(): HasMany
+    {
+        return $this->hasMany(Favorite::class);
+    }
 }

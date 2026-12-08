@@ -15,9 +15,18 @@ class EventController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
+        $authUserId = $request->user('api')?->id;
+
         $query = Event::query()
             ->with('province')
+            ->withCount('favorites')
             ->orderBy('start_date');
+
+        if ($authUserId) {
+            $query->withExists([
+                'favorites as is_favorited' => fn ($q) => $q->where('user_id', $authUserId),
+            ]);
+        }
 
         if ($request->filled('province_id')) {
             $query->where('province_id', $request->integer('province_id'));
@@ -44,8 +53,16 @@ class EventController extends Controller
     /**
      * Display the specified event.
      */
-    public function show(Event $event): EventResource
+    public function show(Request $request, Event $event): EventResource
     {
-        return new EventResource($event->load('province'));
+        $authUserId = $request->user('api')?->id;
+
+        $event->load('province')->loadCount('favorites');
+        $event->setAttribute(
+            'is_favorited',
+            $authUserId ? $event->favorites()->where('user_id', $authUserId)->exists() : false
+        );
+
+        return new EventResource($event);
     }
 }

@@ -19,9 +19,18 @@ class AttractionController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
+        $authUserId = $request->user('api')?->id;
+
         $query = Attraction::query()
             ->with(['user', 'province', 'category'])
+            ->withCount('favorites')
             ->latest();
+
+        if ($authUserId) {
+            $query->withExists([
+                'favorites as is_favorited' => fn ($q) => $q->where('user_id', $authUserId),
+            ]);
+        }
 
         if ($request->filled('user_id')) {
             $query->where('user_id', $request->integer('user_id'));
@@ -76,7 +85,11 @@ class AttractionController extends Controller
 
         $data['images'] = $storedImages;
 
-        $attraction = Attraction::create($data)->load(['user', 'province', 'category']);
+        $attraction = Attraction::create($data)
+            ->load(['user', 'province', 'category'])
+            ->loadCount('favorites');
+
+        $attraction->setAttribute('is_favorited', false);
 
         return (new AttractionResource($attraction))
             ->additional(['message' => 'Attraction created successfully.'])
@@ -89,10 +102,12 @@ class AttractionController extends Controller
      */
     public function show(Request $request, Attraction $attraction): AttractionResource
     {
+        $authUserId = $request->user('api')?->id;
         $limit = min(max($request->integer('recommendations_limit', 4), 1), 12);
 
-        $recommendations = Attraction::query()
+        $recommendationsQuery = Attraction::query()
             ->with(['province', 'category'])
+            ->withCount('favorites')
             ->whereKeyNot($attraction->id)
             ->orderByRaw(
                 'CASE
@@ -109,10 +124,23 @@ class AttractionController extends Controller
                 ]
             )
             ->orderByDesc('average_rating')
-            ->limit($limit)
-            ->get();
+            ->limit($limit);
 
-        return (new AttractionResource($attraction->load(['user', 'province', 'category'])))
+        if ($authUserId) {
+            $recommendationsQuery->withExists([
+                'favorites as is_favorited' => fn ($q) => $q->where('user_id', $authUserId),
+            ]);
+        }
+
+        $recommendations = $recommendationsQuery->get();
+
+        $attraction->load(['user', 'province', 'category'])->loadCount('favorites');
+        $attraction->setAttribute(
+            'is_favorited',
+            $authUserId ? $attraction->favorites()->where('user_id', $authUserId)->exists() : false
+        );
+
+        return (new AttractionResource($attraction))
             ->additional([
                 'recommendations' => AttractionResource::collection($recommendations),
             ]);
@@ -157,7 +185,15 @@ class AttractionController extends Controller
 
         $attraction->update($data);
 
-        return (new AttractionResource($attraction->fresh(['user', 'province', 'category'])))
+        $fresh = $attraction->fresh(['user', 'province', 'category'])
+            ->loadCount('favorites');
+
+        $fresh->setAttribute(
+            'is_favorited',
+            $fresh->favorites()->where('user_id', $user->id)->exists()
+        );
+
+        return (new AttractionResource($fresh))
             ->additional(['message' => 'Attraction updated successfully.']);
     }
 

@@ -19,9 +19,18 @@ class BusinessController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
+        $authUserId = $request->user('api')?->id;
+
         $query = Business::query()
             ->with(['user', 'province'])
+            ->withCount('favorites')
             ->latest();
+
+        if ($authUserId) {
+            $query->withExists([
+                'favorites as is_favorited' => fn ($q) => $q->where('user_id', $authUserId),
+            ]);
+        }
 
         if ($request->filled('province_id')) {
             $query->where('province_id', $request->integer('province_id'));
@@ -72,7 +81,11 @@ class BusinessController extends Controller
 
         $data['images'] = $storedImages;
 
-        $business = Business::create($data)->load(['user', 'province']);
+        $business = Business::create($data)
+            ->load(['user', 'province'])
+            ->loadCount('favorites');
+
+        $business->setAttribute('is_favorited', false);
 
         return (new BusinessResource($business))
             ->additional(['message' => 'Business submitted successfully and is pending approval.'])
@@ -85,10 +98,12 @@ class BusinessController extends Controller
      */
     public function show(Request $request, Business $business): BusinessResource
     {
+        $authUserId = $request->user('api')?->id;
         $limit = min(max($request->integer('recommendations_limit', 4), 1), 12);
 
-        $recommendations = Business::query()
+        $recommendationsQuery = Business::query()
             ->with(['user', 'province'])
+            ->withCount('favorites')
             ->where('status', 'active')
             ->whereKeyNot($business->id)
             ->orderByRaw(
@@ -106,10 +121,23 @@ class BusinessController extends Controller
                 ]
             )
             ->latest()
-            ->limit($limit)
-            ->get();
+            ->limit($limit);
 
-        return (new BusinessResource($business->load(['user', 'province'])))
+        if ($authUserId) {
+            $recommendationsQuery->withExists([
+                'favorites as is_favorited' => fn ($q) => $q->where('user_id', $authUserId),
+            ]);
+        }
+
+        $recommendations = $recommendationsQuery->get();
+
+        $business->load(['user', 'province'])->loadCount('favorites');
+        $business->setAttribute(
+            'is_favorited',
+            $authUserId ? $business->favorites()->where('user_id', $authUserId)->exists() : false
+        );
+
+        return (new BusinessResource($business))
             ->additional([
                 'recommendations' => BusinessResource::collection($recommendations),
             ]);
@@ -142,7 +170,15 @@ class BusinessController extends Controller
 
         $business->update($data);
 
-        return (new BusinessResource($business->fresh(['user', 'province'])))
+        $fresh = $business->fresh(['user', 'province'])
+            ->loadCount('favorites');
+
+        $fresh->setAttribute(
+            'is_favorited',
+            $fresh->favorites()->where('user_id', $user->id)->exists()
+        );
+
+        return (new BusinessResource($fresh))
             ->additional(['message' => 'Business updated successfully.']);
     }
 

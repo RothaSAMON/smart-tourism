@@ -64,6 +64,8 @@ class AttractionResource extends JsonResource
             'image_url' => $coverImage ? $toUrl($coverImage) : null,
             // 'images' => $images,
             'image_urls' => array_map($toUrl, $images),
+            'favorites_count' => $this->whenCounted('favorites', fn () => (int) $this->favorites_count, 0),
+            'is_favorited' => (bool) ($this->is_favorited ?? false),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

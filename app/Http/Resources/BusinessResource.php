@@ -51,6 +51,8 @@ class BusinessResource extends JsonResource
                 $images
             ),
             'status' => $this->status,
+            'favorites_count' => $this->whenCounted('favorites', fn () => (int) $this->favorites_count, 0),
+            'is_favorited' => (bool) ($this->is_favorited ?? false),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];
