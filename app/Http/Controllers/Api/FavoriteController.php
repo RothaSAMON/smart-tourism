@@ -10,6 +10,7 @@ use App\Models\Attraction;
 use App\Models\Business;
 use App\Models\Event;
 use App\Models\Favorite;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,15 @@ class FavoriteController extends Controller
 
         $query = Favorite::query()
             ->where('user_id', $request->user()->id)
-            ->whereHas('favoritable')
+            ->whereHasMorph(
+                'favoritable',
+                [Attraction::class, Business::class, Event::class],
+                function (Builder $morphQuery, string $type): void {
+                    if ($type === Business::class) {
+                        $morphQuery->where('status', 'active');
+                    }
+                }
+            )
             ->with([
                 'favoritable' => function (MorphTo $morphTo): void {
                     $morphTo->morphWith([

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -16,12 +17,9 @@ class CategoryController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = Category::query()
+            ->where('status', 'active')
             ->withCount('attractions')
             ->orderBy('name');
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status')->toString());
-        }
 
         if ($request->filled('search')) {
             $search = $request->string('search')->toString();
@@ -39,8 +37,12 @@ class CategoryController extends Controller
     /**
      * Display the specified category.
      */
-    public function show(Category $category): CategoryResource
+    public function show(Category $category): CategoryResource|JsonResponse
     {
+        if ($category->status !== 'active') {
+            return response()->json(['message' => 'Category not found.'], 404);
+        }
+
         return new CategoryResource($category->loadCount('attractions'));
     }
 }

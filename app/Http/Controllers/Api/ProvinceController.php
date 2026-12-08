@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProvinceResource;
 use App\Models\Province;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -16,12 +17,13 @@ class ProvinceController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = Province::query()
-            ->withCount(['attractions', 'events', 'businesses'])
+            ->where('status', 'active')
+            ->withCount([
+                'attractions',
+                'events',
+                'businesses' => fn ($q) => $q->where('status', 'active'),
+            ])
             ->orderBy('name');
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status')->toString());
-        }
 
         if ($request->filled('search')) {
             $search = $request->string('search')->toString();
@@ -39,8 +41,16 @@ class ProvinceController extends Controller
     /**
      * Display the specified province.
      */
-    public function show(Province $province): ProvinceResource
+    public function show(Province $province): ProvinceResource|JsonResponse
     {
-        return new ProvinceResource($province->loadCount(['attractions', 'events', 'businesses']));
+        if ($province->status !== 'active') {
+            return response()->json(['message' => 'Province not found.'], 404);
+        }
+
+        return new ProvinceResource($province->loadCount([
+            'attractions',
+            'events',
+            'businesses' => fn ($q) => $q->where('status', 'active'),
+        ]));
     }
 }

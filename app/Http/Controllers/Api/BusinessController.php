@@ -22,6 +22,7 @@ class BusinessController extends Controller
         $authUserId = $request->user('api')?->id;
 
         $query = Business::query()
+            ->where('status', 'active')
             ->with(['user', 'province'])
             ->withCount('favorites')
             ->latest();
@@ -34,10 +35,6 @@ class BusinessController extends Controller
 
         if ($request->filled('province_id')) {
             $query->where('province_id', $request->integer('province_id'));
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status')->toString());
         }
 
         if ($request->filled('category')) {
@@ -96,8 +93,12 @@ class BusinessController extends Controller
     /**
      * Display the specified business along with related recommendations.
      */
-    public function show(Request $request, Business $business): BusinessResource
+    public function show(Request $request, Business $business): BusinessResource|JsonResponse
     {
+        if ($business->status !== 'active') {
+            return response()->json(['message' => 'Business not found.'], 404);
+        }
+
         $authUserId = $request->user('api')?->id;
         $limit = min(max($request->integer('recommendations_limit', 4), 1), 12);
 
