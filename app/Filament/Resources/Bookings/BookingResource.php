@@ -16,6 +16,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class BookingResource extends Resource
@@ -45,6 +47,25 @@ class BookingResource extends Resource
     public static function table(Table $table): Table
     {
         return BookingsTable::configure($table);
+    }
+
+    /**
+     * @return Builder<Booking>
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery()->with(['user', 'business']);
+        $user = Auth::user();
+
+        if (! $user || $user->isDeveloperRole() || $user->isAdminRole()) {
+            return $query;
+        }
+
+        if ($user->isBusinessOwnerRole()) {
+            return $query->whereHas('business', fn (Builder $q): Builder => $q->where('user_id', $user->id));
+        }
+
+        return $query->where('user_id', $user->id);
     }
 
     public static function getRelations(): array

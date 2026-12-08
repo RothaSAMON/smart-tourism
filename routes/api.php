@@ -56,6 +56,9 @@ Route::middleware(['auth:api', CheckAuthStatus::class])->group(function (): void
     Route::apiResource('attractions', AttractionController::class)->only(['store', 'update', 'destroy']);
     Route::apiResource('businesses', BusinessController::class)->only(['store', 'update', 'destroy']);
     Route::apiResource('bookings', BookingController::class);
+    Route::get('owner/bookings', [BookingController::class, 'ownerBookings']);
+    Route::post('bookings/{booking}/confirm', [BookingController::class, 'confirm']);
+    Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel']);
     Route::apiResource('itineraries', ItineraryController::class);
     Route::scopeBindings()->group(function (): void {
         Route::apiResource('itineraries.items', ItineraryItemController::class)

@@ -13,6 +13,17 @@ class BookingInfolist
             ->components([
                 TextEntry::make('user.name')
                     ->label('Customer'),
+                TextEntry::make('contact_name')
+                    ->label('Contact Name')
+                    ->placeholder('-'),
+                TextEntry::make('contact_phone')
+                    ->label('Contact Phone')
+                    ->copyable()
+                    ->placeholder('-'),
+                TextEntry::make('contact_email')
+                    ->label('Contact Email')
+                    ->copyable()
+                    ->placeholder('-'),
                 TextEntry::make('business.name')
                     ->label('Business'),
                 TextEntry::make('booking_date')
@@ -28,6 +39,20 @@ class BookingInfolist
                         'cancelled' => 'danger',
                         default => 'gray',
                     }),
+                TextEntry::make('notes')
+                    ->label('Customer Notes')
+                    ->placeholder('-')
+                    ->columnSpanFull(),
+                TextEntry::make('owner_notes')
+                    ->label('Business Owner Notes')
+                    ->placeholder('-')
+                    ->columnSpanFull(),
+                TextEntry::make('confirmed_at')
+                    ->dateTime()
+                    ->placeholder('-'),
+                TextEntry::make('cancelled_at')
+                    ->dateTime()
+                    ->placeholder('-'),
                 TextEntry::make('created_at')
                     ->dateTime(),
                 TextEntry::make('updated_at')

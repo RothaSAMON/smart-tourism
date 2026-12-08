@@ -10,10 +10,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'user_id',
     'business_id',
+    'contact_name',
+    'contact_phone',
+    'contact_email',
     'booking_date',
     'people',
     'total_price',
+    'notes',
+    'owner_notes',
     'status',
+    'confirmed_at',
+    'cancelled_at',
 ])]
 class Booking extends Model
 {
@@ -30,6 +37,8 @@ class Booking extends Model
             'booking_date' => 'date',
             'people' => 'integer',
             'total_price' => 'decimal:2',
+            'confirmed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 

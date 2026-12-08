@@ -17,11 +17,14 @@ class StoreBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['required', 'integer', 'exists:users,id'],
             'business_id' => ['required', 'integer', 'exists:businesses,id'],
-            'booking_date' => ['required', 'date', 'date_format:Y-m-d'],
+            'booking_date' => ['required', 'date', 'date_format:Y-m-d', 'after_or_equal:today'],
             'people' => ['required', 'integer', 'min:1'],
-            'total_price' => ['required', 'numeric', 'min:0'],
+            'total_price' => ['nullable', 'numeric', 'min:0'],
+            'contact_name' => ['nullable', 'string', 'max:255'],
+            'contact_phone' => ['nullable', 'string', 'max:50'],
+            'contact_email' => ['nullable', 'email', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:2000'],
         ];
     }
 }
