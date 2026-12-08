@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\GenerateItineraryRequest;
 use App\Http\Requests\Api\StoreItineraryRequest;
 use App\Http\Requests\Api\UpdateItineraryRequest;
 use App\Http\Resources\ItineraryResource;
 use App\Models\Itinerary;
+use App\Models\Province;
+use App\Services\Ai\AiTripPlannerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -32,6 +35,81 @@ class ItineraryController extends Controller
         $perPage = min(max($request->integer('per_page', 15), 1), 100);
 
         return ItineraryResource::collection($query->paginate($perPage));
+    }
+
+    /**
+     * Generate a trip plan using Google Gemini AI (with automatic fallback) and optionally save it.
+     */
+    public function generate(
+        GenerateItineraryRequest $request,
+        AiTripPlannerService $planner,
+    ): JsonResponse {
+        $validated = $request->validated();
+        $province = ! empty($validated['province_id'])
+            ? Province::query()->where('status', 'active')->findOrFail($validated['province_id'])
+            : null;
+
+        $plan = $planner->generate(
+            province: $province,
+            totalDays: isset($validated['total_days']) ? (int) $validated['total_days'] : null,
+            budget: isset($validated['budget']) ? (float) $validated['budget'] : null,
+            interests: $validated['interests'] ?? [],
+            travelStyle: (string) ($validated['travel_style'] ?? 'balanced'),
+            notes: $validated['notes'] ?? null,
+            prompt: $validated['prompt'] ?? null,
+        );
+
+        if (count($plan['flat_items']) === 0) {
+            $location = $province?->name ?? 'the selected destination';
+
+            return response()->json([
+                'message' => "No attractions available in {$location} to generate a trip plan.",
+            ], 422);
+        }
+
+        $shouldSave = array_key_exists('save', $validated) ? (bool) $validated['save'] : true;
+
+        $planMeta = [
+            'source' => $plan['source'],
+            'title' => $plan['title'],
+            'summary' => $plan['summary'],
+            'total_days' => $plan['total_days'],
+            'budget' => $plan['budget'],
+            'estimated_entrance_cost' => $plan['estimated_entrance_cost'],
+            'days' => $plan['days'],
+        ];
+
+        if (! $shouldSave) {
+            return response()->json([
+                'message' => 'Trip plan generated successfully.',
+                'saved' => false,
+                'plan' => $planMeta,
+            ]);
+        }
+
+        $itinerary = DB::transaction(function () use ($request, $plan): Itinerary {
+            $itinerary = Itinerary::create([
+                'user_id' => $request->user()->id,
+                'title' => $plan['title'],
+                'total_days' => $plan['total_days'],
+                'budget' => $plan['budget'],
+            ]);
+
+            $itinerary->items()->createMany($plan['flat_items']);
+
+            return $itinerary;
+        });
+
+        $itinerary->load(['user', 'items.attraction']);
+
+        return (new ItineraryResource($itinerary))
+            ->additional([
+                'message' => 'Trip plan generated and saved successfully.',
+                'saved' => true,
+                'plan' => $planMeta,
+            ])
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**

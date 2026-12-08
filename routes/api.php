@@ -59,6 +59,8 @@ Route::middleware(['auth:api', CheckAuthStatus::class])->group(function (): void
     Route::get('owner/bookings', [BookingController::class, 'ownerBookings']);
     Route::post('bookings/{booking}/confirm', [BookingController::class, 'confirm']);
     Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel']);
+    Route::post('itineraries/generate', [ItineraryController::class, 'generate'])
+        ->middleware('throttle:10,1');
     Route::apiResource('itineraries', ItineraryController::class);
     Route::scopeBindings()->group(function (): void {
         Route::apiResource('itineraries.items', ItineraryItemController::class)
