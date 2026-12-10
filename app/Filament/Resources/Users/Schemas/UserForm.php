@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Users\Schemas;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 
 class UserForm
@@ -48,6 +49,9 @@ class UserForm
                         'pending' => 'Pending',
                         'inactive' => 'Inactive',
                     ])
+                    ->default('active')
+                    ->disabled(fn (): bool => ! Auth::user()?->canEditStatus())
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create' || (bool) Auth::user()?->canEditStatus())
                     ->required(),
                 TextInput::make('phone')
                     ->label('Phone'),

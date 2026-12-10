@@ -20,18 +20,31 @@ class PostController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $authUserId = $request->user('api')?->id;
+        $authUser = $request->user('api');
+        $authUserId = $authUser?->id;
 
         $query = Post::query()
-            ->where('status', 'active')
             ->with(['user', 'province', 'attraction'])
             ->withCount(['likes', 'comments'])
             ->latest();
+
+        if (! $authUser) {
+            $query->where('status', 'active');
+        } elseif (! $authUser->isDeveloperRole() && ! $authUser->isAdminRole()) {
+            $query->where(function ($q) use ($authUserId): void {
+                $q->where('status', 'active')
+                    ->orWhere('user_id', $authUserId);
+            });
+        }
 
         if ($authUserId) {
             $query->withExists([
                 'likes as is_liked' => fn ($q) => $q->where('user_id', $authUserId),
             ]);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
         }
 
         if ($request->filled('user_id')) {
@@ -98,11 +111,14 @@ class PostController extends Controller
      */
     public function show(Request $request, Post $post): PostResource|JsonResponse
     {
-        if ($post->status !== 'active') {
+        $authUser = $request->user('api');
+
+        $canViewHidden = $authUser !== null
+            && ($post->user_id === $authUser->id || $authUser->isDeveloperRole() || $authUser->isAdminRole());
+
+        if ($post->status !== 'active' && ! $canViewHidden) {
             return response()->json(['message' => 'Post not found.'], 404);
         }
-
-        $authUser = $request->user('api');
 
         $post->load([
             'user',
@@ -126,11 +142,15 @@ class PostController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->isDeveloperRole() && ! $user->isAdminRole() && $post->user_id !== $user->id) {
+        if (! $user->isDeveloperRole() && ! $user->isAdminRole() && ! $user->canEditStatus() && $post->user_id !== $user->id) {
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
         $data = $request->validated();
+
+        if (array_key_exists('status', $data) && $data['status'] !== $post->status && ! $user->canEditStatus()) {
+            return response()->json(['message' => 'You do not have permission to edit status.'], 403);
+        }
 
         if (array_key_exists('caption', $data) || array_key_exists('hashtags', $data)) {
             $data['hashtags'] = $this->extractHashtags(

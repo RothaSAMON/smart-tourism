@@ -7,6 +7,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Auth;
 
 class PostForm
 {
@@ -26,6 +27,8 @@ class PostForm
                         'hidden' => 'Hidden',
                     ])
                     ->default('active')
+                    ->disabled(fn (): bool => ! Auth::user()?->canEditStatus())
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create' || (bool) Auth::user()?->canEditStatus())
                     ->required(),
                 Select::make('province_id')
                     ->relationship('province', 'name')

@@ -6,6 +6,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Auth;
 
 class BusinessForm
 {
@@ -37,7 +38,9 @@ class BusinessForm
                         'inactive' => 'Inactive',
                         'pending' => 'Pending',
                     ])
-                    ->default('active')
+                    ->default(fn (): string => Auth::user()?->canEditStatus() ? 'active' : 'pending')
+                    ->disabled(fn (): bool => ! Auth::user()?->canEditStatus())
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create' || (bool) Auth::user()?->canEditStatus())
                     ->required(),
                 TextInput::make('address')
                     ->required()

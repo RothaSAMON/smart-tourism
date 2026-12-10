@@ -68,9 +68,10 @@ class ActiveStatusFilterTest extends TestCase
         $this->getJson("/api/categories/{$inactive->id}")->assertNotFound();
     }
 
-    public function test_businesses_api_only_returns_active_businesses(): void
+    public function test_businesses_api_hides_pending_from_guests_and_others_but_shows_to_creator(): void
     {
         $owner = User::factory()->create(['status' => UserStatusEnum::ACTIVE->value]);
+        $otherUser = User::factory()->create(['status' => UserStatusEnum::ACTIVE->value]);
         $province = Province::create(['name' => 'Kampot', 'status' => 'active']);
 
         $active = Business::create([
@@ -95,6 +96,7 @@ class ActiveStatusFilterTest extends TestCase
             'status' => 'pending',
         ]);
 
+        // Guest only sees active businesses
         $this->getJson('/api/businesses')
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -102,20 +104,48 @@ class ActiveStatusFilterTest extends TestCase
 
         $this->getJson('/api/businesses?status=pending')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $active->id);
+            ->assertJsonCount(0, 'data');
 
         $this->getJson("/api/businesses/{$active->id}")->assertOk();
         $this->getJson("/api/businesses/{$pending->id}")->assertNotFound();
 
-        // Favorites also exclude non-active businesses, and booking a pending business is rejected
+        // Another user also cannot see owner's pending business
+        Passport::actingAs($otherUser, [], 'api');
+
+        $this->getJson('/api/businesses')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $active->id);
+
+        $this->getJson('/api/businesses?status=pending')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $this->getJson("/api/businesses/{$pending->id}")->assertNotFound();
+
+        // Creator (owner) CAN see their own pending business in index, filtered list, and show
+        Passport::actingAs($owner, [], 'api');
+
+        $this->getJson('/api/businesses')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        $this->getJson("/api/businesses?user_id={$owner->id}&status=pending")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $pending->id);
+
+        $this->getJson("/api/businesses/{$pending->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $pending->id)
+            ->assertJsonPath('data.status', 'pending');
+
+        // Favorites still exclude non-active businesses, and booking a pending business is rejected
         Favorite::create([
             'user_id' => $owner->id,
             'favoritable_type' => Business::class,
             'favoritable_id' => $pending->id,
         ]);
-
-        Passport::actingAs($owner, [], 'api');
 
         $this->getJson('/api/favorites')
             ->assertOk()
@@ -130,22 +160,24 @@ class ActiveStatusFilterTest extends TestCase
             ->assertJsonValidationErrors(['business_id']);
     }
 
-    public function test_posts_api_only_returns_active_posts(): void
+    public function test_posts_api_hides_hidden_posts_from_guests_and_others_but_shows_to_creator(): void
     {
-        $user = User::factory()->create(['status' => UserStatusEnum::ACTIVE->value]);
+        $author = User::factory()->create(['status' => UserStatusEnum::ACTIVE->value]);
+        $otherUser = User::factory()->create(['status' => UserStatusEnum::ACTIVE->value]);
 
         $active = Post::create([
-            'user_id' => $user->id,
+            'user_id' => $author->id,
             'caption' => 'Active post',
             'status' => 'active',
         ]);
 
         $hidden = Post::create([
-            'user_id' => $user->id,
+            'user_id' => $author->id,
             'caption' => 'Hidden post',
             'status' => 'hidden',
         ]);
 
+        // Guest only sees active post
         $this->getJson('/api/posts')
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -153,5 +185,21 @@ class ActiveStatusFilterTest extends TestCase
 
         $this->getJson("/api/posts/{$active->id}")->assertOk();
         $this->getJson("/api/posts/{$hidden->id}")->assertNotFound();
+
+        // Another user cannot see author's hidden post
+        Passport::actingAs($otherUser, [], 'api');
+        $this->getJson('/api/posts')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+        $this->getJson("/api/posts/{$hidden->id}")->assertNotFound();
+
+        // Author CAN see their own hidden post
+        Passport::actingAs($author, [], 'api');
+        $this->getJson('/api/posts')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+        $this->getJson("/api/posts/{$hidden->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $hidden->id);
     }
 }

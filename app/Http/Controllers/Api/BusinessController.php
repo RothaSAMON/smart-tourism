@@ -19,18 +19,31 @@ class BusinessController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $authUserId = $request->user('api')?->id;
+        $authUser = $request->user('api');
+        $authUserId = $authUser?->id;
 
         $query = Business::query()
-            ->where('status', 'active')
             ->with(['user', 'province'])
             ->withCount('favorites')
             ->latest();
+
+        if (! $authUser) {
+            $query->where('status', 'active');
+        } elseif (! $authUser->isDeveloperRole() && ! $authUser->isAdminRole()) {
+            $query->where(function ($q) use ($authUserId): void {
+                $q->where('status', 'active')
+                    ->orWhere('user_id', $authUserId);
+            });
+        }
 
         if ($authUserId) {
             $query->withExists([
                 'favorites as is_favorited' => fn ($q) => $q->where('user_id', $authUserId),
             ]);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
         }
 
         if ($request->filled('province_id')) {
@@ -95,11 +108,16 @@ class BusinessController extends Controller
      */
     public function show(Request $request, Business $business): BusinessResource|JsonResponse
     {
-        if ($business->status !== 'active') {
+        $authUser = $request->user('api');
+        $authUserId = $authUser?->id;
+
+        $canViewInactive = $authUser !== null
+            && ($business->user_id === $authUserId || $authUser->isDeveloperRole() || $authUser->isAdminRole());
+
+        if ($business->status !== 'active' && ! $canViewInactive) {
             return response()->json(['message' => 'Business not found.'], 404);
         }
 
-        $authUserId = $request->user('api')?->id;
         $limit = min(max($request->integer('recommendations_limit', 4), 1), 12);
 
         $recommendationsQuery = Business::query()
@@ -151,11 +169,15 @@ class BusinessController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->isDeveloperRole() && ! $user->isAdminRole() && $business->user_id !== $user->id) {
+        if (! $user->isDeveloperRole() && ! $user->isAdminRole() && ! $user->canEditStatus() && $business->user_id !== $user->id) {
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
         $data = $request->validated();
+
+        if (array_key_exists('status', $data) && $data['status'] !== $business->status && ! $user->canEditStatus()) {
+            return response()->json(['message' => 'You do not have permission to edit status.'], 403);
+        }
 
         if ($request->hasFile('images')) {
             $this->deleteStoredImages($business->images ?? []);

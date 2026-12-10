@@ -7,6 +7,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Auth;
 
 class ProvinceForm
 {
@@ -23,6 +24,8 @@ class ProvinceForm
                         'inactive' => 'Inactive',
                     ])
                     ->default('active')
+                    ->disabled(fn (): bool => ! Auth::user()?->canEditStatus())
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create' || (bool) Auth::user()?->canEditStatus())
                     ->required(),
                 FileUpload::make('image')
                     ->image()

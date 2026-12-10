@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdatePostRequest extends FormRequest
 {
@@ -24,6 +25,7 @@ class UpdatePostRequest extends FormRequest
             'hashtags.*' => ['string', 'max:50'],
             'images' => ['nullable', 'array', 'max:10'],
             'images.*' => ['image', 'max:4096'],
+            'status' => ['sometimes', 'required', Rule::in(['active', 'hidden'])],
         ];
     }
 }

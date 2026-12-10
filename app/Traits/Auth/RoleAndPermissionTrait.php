@@ -14,6 +14,7 @@ use App\Traits\Permissions\PermissionPermissionTrait;
 use App\Traits\Permissions\PostPermissionTrait;
 use App\Traits\Permissions\ProvincePermissionTrait;
 use App\Traits\Permissions\RolePermissionTrait;
+use App\Traits\Permissions\StatusPermissionTrait;
 use App\Traits\Permissions\TagPermissionTrait;
 use App\Traits\Permissions\UserPermissionTrait;
 
@@ -30,6 +31,7 @@ trait RoleAndPermissionTrait
     use PostPermissionTrait;
     use ProvincePermissionTrait;
     use RolePermissionTrait;
+    use StatusPermissionTrait;
     use TagPermissionTrait;
     use UserPermissionTrait;
 

@@ -22,6 +22,8 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, Notifiable, RoleAndPermissionTrait;
 
+    protected string $guard_name = 'web';
+
     /**
      * Get the attributes that should be cast.
      *
@@ -82,6 +84,7 @@ class User extends Authenticatable
     {
         return $this->hasMany(SocialAccount::class);
     }
+
     public function favorites(): HasMany
     {
         return $this->hasMany(Favorite::class);
