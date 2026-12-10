@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\PostCommentController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\ProvinceController;
 use App\Http\Controllers\Api\SocialAuthController;
+use App\Http\Controllers\Api\TestimonialController;
 use App\Http\Middleware\CheckAuthStatus;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +41,7 @@ Route::apiResource('businesses', BusinessController::class)->only(['index', 'sho
 Route::apiResource('events', EventController::class)->only(['index', 'show']);
 Route::apiResource('posts', PostController::class)->only(['index', 'show']);
 Route::get('posts/{post}/comments', [PostCommentController::class, 'index']);
+Route::apiResource('testimonials', TestimonialController::class)->only(['index', 'show']);
 
 /*
 * Protected Routes

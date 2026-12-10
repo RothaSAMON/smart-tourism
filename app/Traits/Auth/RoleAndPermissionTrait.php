@@ -16,6 +16,7 @@ use App\Traits\Permissions\ProvincePermissionTrait;
 use App\Traits\Permissions\RolePermissionTrait;
 use App\Traits\Permissions\StatusPermissionTrait;
 use App\Traits\Permissions\TagPermissionTrait;
+use App\Traits\Permissions\TestimonialPermissionTrait;
 use App\Traits\Permissions\UserPermissionTrait;
 
 trait RoleAndPermissionTrait
@@ -33,6 +34,7 @@ trait RoleAndPermissionTrait
     use RolePermissionTrait;
     use StatusPermissionTrait;
     use TagPermissionTrait;
+    use TestimonialPermissionTrait;
     use UserPermissionTrait;
 
     public function isDeveloperRole(): bool

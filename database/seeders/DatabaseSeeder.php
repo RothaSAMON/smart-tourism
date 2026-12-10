@@ -16,6 +16,7 @@ use Database\Seeders\Permissions\ProvincePermissionSeeder;
 use Database\Seeders\Permissions\RolePermissionSeeder;
 use Database\Seeders\Permissions\StatusPermissionSeeder;
 use Database\Seeders\Permissions\TagPermissionSeeder;
+use Database\Seeders\Permissions\TestimonialPermissionSeeder;
 use Database\Seeders\Permissions\UserPermissionSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -54,6 +55,7 @@ class DatabaseSeeder extends Seeder
             BookingPermissionSeeder::class,
             ItineraryPermissionSeeder::class,
             PostPermissionSeeder::class,
+            TestimonialPermissionSeeder::class,
             UserPermissionSeeder::class,
             RolePermissionSeeder::class,
             PermissionPermissionSeeder::class,
@@ -70,6 +72,7 @@ class DatabaseSeeder extends Seeder
             BookingSeeder::class,
             ItinerarySeeder::class,
             PostSeeder::class,
+            TestimonialSeeder::class,
         ]);
     }
 }
