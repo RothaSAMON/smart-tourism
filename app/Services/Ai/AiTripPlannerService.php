@@ -9,17 +9,21 @@ use App\Models\Province;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
 
 class AiTripPlannerService
 {
     /**
-     * Generate a day-by-day trip plan grounded in real database attractions.
-     * Supports both free-text prompt mode and structured form mode.
+     * Generate a day-by-day trip plan using Google Gemini grounded in real database attractions.
+     * When the user's request does not match available database attractions, Gemini responds directly
+     * with `matched: false` instead of returning default fallback attractions.
      *
      * @param  array<int, string>  $interests
      * @return array{
      *     source: string,
+     *     matched: bool,
+     *     message: string,
      *     title: string,
      *     summary: string,
      *     total_days: int,
@@ -28,6 +32,8 @@ class AiTripPlannerService
      *     days: array<int, array<string, mixed>>,
      *     flat_items: array<int, array{attraction_id: int, day_number: int, visit_order: int}>
      * }
+     *
+     * @throws RuntimeException When Gemini is not configured or the API request fails.
      */
     public function generate(
         ?Province $province = null,
@@ -38,7 +44,18 @@ class AiTripPlannerService
         ?string $notes = null,
         ?string $prompt = null,
     ): array {
-        $resolvedProvince = $province ?? $this->detectProvinceFromPrompt($prompt);
+        $apiKey = (string) config('services.gemini.api_key', '');
+
+        if ($apiKey === '') {
+            throw new RuntimeException('Gemini AI is not configured. Please set GEMINI_API_KEY.');
+        }
+
+        $activeProvinces = Province::query()
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        $resolvedProvince = $province ?? $this->detectProvinceFromPrompt($prompt, $activeProvinces);
         $resolvedDays = $totalDays ?? $this->detectDaysFromPrompt($prompt) ?? 2;
         $resolvedBudget = $budget ?? $this->detectBudgetFromPrompt($prompt) ?? 100.0;
         $destinationLabel = $resolvedProvince?->name ?? 'Cambodia';
@@ -56,19 +73,6 @@ class AiTripPlannerService
         /** @var Collection<int, Attraction> $attractions */
         $attractions = $attractionsQuery->get()->keyBy('id');
 
-        if ($attractions->isEmpty()) {
-            return [
-                'source' => 'fallback',
-                'title' => "{$resolvedDays}-Day {$destinationLabel} Trip",
-                'summary' => "No attractions are currently listed for {$destinationLabel}.",
-                'total_days' => $resolvedDays,
-                'budget' => $resolvedBudget,
-                'estimated_entrance_cost' => 0.0,
-                'days' => [],
-                'flat_items' => [],
-            ];
-        }
-
         $businessesQuery = Business::query()
             ->where('status', 'active')
             ->limit(10);
@@ -79,54 +83,40 @@ class AiTripPlannerService
 
         $businesses = $businessesQuery->get(['name', 'category', 'address']);
 
-        $apiKey = (string) config('services.gemini.api_key', '');
-
-        if ($apiKey !== '') {
-            $aiPlan = $this->requestGeminiPlan(
-                apiKey: $apiKey,
-                destinationLabel: $destinationLabel,
-                totalDays: $resolvedDays,
-                budget: $resolvedBudget,
-                interests: $interests,
-                travelStyle: $travelStyle,
-                notes: $notes,
-                userPrompt: $prompt,
-                attractions: $attractions,
-                businesses: $businesses,
-            );
-
-            if ($aiPlan !== null) {
-                $aiDays = isset($aiPlan['total_days']) ? min(max((int) $aiPlan['total_days'], 1), 14) : $resolvedDays;
-                $aiBudget = isset($aiPlan['budget']) && is_numeric($aiPlan['budget']) && (float) $aiPlan['budget'] >= 0
-                    ? round((float) $aiPlan['budget'], 2)
-                    : $resolvedBudget;
-
-                $finalDays = $totalDays ?? $aiDays;
-                $finalBudget = $budget ?? $aiBudget;
-
-                $normalized = $this->normalizePlan($aiPlan, $attractions, $destinationLabel, $finalDays, $finalBudget, 'gemini');
-
-                if (count($normalized['flat_items']) > 0) {
-                    return $normalized;
-                }
-            }
-        }
-
-        return $this->buildFallbackPlan(
+        $aiPlan = $this->requestGeminiPlan(
+            apiKey: $apiKey,
             destinationLabel: $destinationLabel,
             totalDays: $resolvedDays,
             budget: $resolvedBudget,
             interests: $interests,
             travelStyle: $travelStyle,
+            notes: $notes,
             userPrompt: $prompt,
+            activeProvinces: $activeProvinces,
             attractions: $attractions,
+            businesses: $businesses,
         );
+
+        if ($aiPlan === null) {
+            throw new RuntimeException('AI trip planner is currently unavailable. Please try again shortly.');
+        }
+
+        $aiDays = isset($aiPlan['total_days']) ? min(max((int) $aiPlan['total_days'], 1), 14) : $resolvedDays;
+        $aiBudget = isset($aiPlan['budget']) && is_numeric($aiPlan['budget']) && (float) $aiPlan['budget'] >= 0
+            ? round((float) $aiPlan['budget'], 2)
+            : $resolvedBudget;
+
+        $finalDays = $totalDays ?? $aiDays;
+        $finalBudget = $budget ?? $aiBudget;
+
+        return $this->normalizePlan($aiPlan, $attractions, $destinationLabel, $finalDays, $finalBudget);
     }
 
     /**
      * Call Google Gemini REST API with structured JSON output.
      *
      * @param  array<int, string>  $interests
+     * @param  Collection<int, Province>  $activeProvinces
      * @param  Collection<int, Attraction>  $attractions
      * @param  Collection<int, Business>  $businesses
      * @return array<string, mixed>|null
@@ -140,11 +130,12 @@ class AiTripPlannerService
         string $travelStyle,
         ?string $notes,
         ?string $userPrompt,
+        Collection $activeProvinces,
         Collection $attractions,
         Collection $businesses,
     ): ?array {
         $baseUrl = rtrim((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
-        $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
+        $model = (string) config('services.gemini.model', 'gemini-3.5-flash-lite');
         $timeout = (int) config('services.gemini.timeout', 30);
 
         $prompt = $this->buildPrompt(
@@ -155,6 +146,7 @@ class AiTripPlannerService
             travelStyle: $travelStyle,
             notes: $notes,
             userPrompt: $userPrompt,
+            activeProvinces: $activeProvinces,
             attractions: $attractions,
             businesses: $businesses,
         );
@@ -174,7 +166,7 @@ class AiTripPlannerService
                         ],
                     ],
                     'generationConfig' => [
-                        'temperature' => 0.4,
+                        'temperature' => 0.0,
                         'responseMimeType' => 'application/json',
                         'responseSchema' => $this->responseSchema(),
                     ],
@@ -208,9 +200,10 @@ class AiTripPlannerService
     }
 
     /**
-     * Build the grounded prompt containing real database attractions.
+     * Build the grounded prompt containing real database attractions and provinces.
      *
      * @param  array<int, string>  $interests
+     * @param  Collection<int, Province>  $activeProvinces
      * @param  Collection<int, Attraction>  $attractions
      * @param  Collection<int, Business>  $businesses
      */
@@ -222,9 +215,12 @@ class AiTripPlannerService
         string $travelStyle,
         ?string $notes,
         ?string $userPrompt,
+        Collection $activeProvinces,
         Collection $attractions,
         Collection $businesses,
     ): string {
+        $provinceNames = $activeProvinces->pluck('name')->values()->all();
+
         $attractionsPayload = $attractions->values()->map(fn (Attraction $attraction): array => [
             'id' => $attraction->id,
             'name' => $attraction->name,
@@ -250,12 +246,12 @@ class AiTripPlannerService
         };
 
         $lines = [
-            'You are a Cambodia Smart Tourism AI trip planner.',
+            'You are a friendly, helpful Cambodia Smart Tourism AI trip planner.',
         ];
 
         if ($userPrompt !== null && trim($userPrompt) !== '') {
             $lines[] = 'USER_REQUEST: '.trim($userPrompt);
-            $lines[] = "Default fallback if not specified in USER_REQUEST: destination={$destinationLabel}, total_days={$totalDays}, budget=\${$budget} USD, style={$travelStyle} ({$stopsPerDay}).";
+            $lines[] = "Default values if not specified in USER_REQUEST: destination={$destinationLabel}, total_days={$totalDays}, budget=\${$budget} USD, style={$travelStyle} ({$stopsPerDay}).";
         } else {
             $interestText = count($interests) > 0 ? implode(', ', $interests) : 'general sightseeing';
             $lines[] = "Create a practical {$totalDays}-day itinerary for {$destinationLabel}, Cambodia.";
@@ -269,12 +265,14 @@ class AiTripPlannerService
 
         $lines[] = '';
         $lines[] = 'STRICT RULES:';
-        $lines[] = '1. Use ONLY attraction_id values from the AVAILABLE_ATTRACTIONS JSON list below. Never invent IDs.';
-        $lines[] = '2. Set total_days (1 to 14) and budget (USD) to match the user request or defaults.';
-        $lines[] = '3. Assign each selected attraction to a day_number between 1 and total_days, with visit_order starting at 1 per day.';
-        $lines[] = '4. Do not repeat the same attraction_id more than once.';
-        $lines[] = '5. Keep total entrance fees reasonable for the budget and respect opening/closing hours.';
-        $lines[] = '6. Keep title concise, summary under 2 sentences, and each item note concise (1 short sentence).';
+        $lines[] = '1. Decide whether USER_REQUEST matches ANY destination/attraction in AVAILABLE_ATTRACTIONS.';
+        $lines[] = '2. Set matched=true whenever at least ONE attraction in AVAILABLE_ATTRACTIONS matches the requested Cambodia province or destination — EVEN IF there are fewer attractions than total_days or not every secondary interest (such as street food) has a dedicated attraction. Build the best itinerary using the matching attractions we have (fewer days is fine if there are fewer attractions, and mention local food/stay tips in `summary` and `tip`).';
+        $lines[] = '3. ONLY set matched=false when: (a) the user asks for a destination outside Cambodia, (b) the requested province/place has ZERO matching attractions in AVAILABLE_ATTRACTIONS, or (c) the message is not a trip planning request. When matched=false, set days=[], and write a helpful response in `message` suggesting provinces from AVAILABLE_PROVINCES.';
+        $lines[] = '4. When matched=true, use ONLY attraction_id values from AVAILABLE_ATTRACTIONS (never invent IDs), assign day_number between 1 and total_days with visit_order starting at 1 per day, and never repeat an attraction_id.';
+        $lines[] = '5. Reply in the same language as USER_REQUEST when appropriate. Keep title concise, summary under 2 sentences, and each item note concise.';
+        $lines[] = '';
+        $lines[] = 'AVAILABLE_PROVINCES:';
+        $lines[] = (string) json_encode($provinceNames, JSON_UNESCAPED_UNICODE);
         $lines[] = '';
         $lines[] = 'AVAILABLE_ATTRACTIONS:';
         $lines[] = (string) json_encode($attractionsPayload, JSON_UNESCAPED_UNICODE);
@@ -295,6 +293,8 @@ class AiTripPlannerService
         return [
             'type' => 'OBJECT',
             'properties' => [
+                'matched' => ['type' => 'BOOLEAN'],
+                'message' => ['type' => 'STRING'],
                 'title' => ['type' => 'STRING'],
                 'summary' => ['type' => 'STRING'],
                 'total_days' => ['type' => 'INTEGER'],
@@ -324,17 +324,19 @@ class AiTripPlannerService
                     ],
                 ],
             ],
-            'required' => ['title', 'summary', 'total_days', 'budget', 'days'],
+            'required' => ['matched', 'message', 'title', 'summary', 'total_days', 'budget', 'days'],
         ];
     }
 
     /**
-     * Validate and normalize an AI-returned plan against real attractions.
+     * Validate and normalize Gemini's response against real attractions.
      *
      * @param  array<string, mixed>  $rawPlan
      * @param  Collection<int, Attraction>  $attractions
      * @return array{
      *     source: string,
+     *     matched: bool,
+     *     message: string,
      *     title: string,
      *     summary: string,
      *     total_days: int,
@@ -350,86 +352,98 @@ class AiTripPlannerService
         string $destinationLabel,
         int $totalDays,
         float $budget,
-        string $source,
     ): array {
+        $aiMatched = (bool) ($rawPlan['matched'] ?? false);
         $usedIds = [];
         $flatItems = [];
         $normalizedDays = [];
         $estimatedEntranceCost = 0.0;
 
-        $rawDays = is_array($rawPlan['days'] ?? null) ? $rawPlan['days'] : [];
+        if ($aiMatched) {
+            $rawDays = is_array($rawPlan['days'] ?? null) ? $rawPlan['days'] : [];
 
-        foreach ($rawDays as $dayIndex => $rawDay) {
-            if (! is_array($rawDay)) {
-                continue;
-            }
-
-            $dayNumber = (int) ($rawDay['day_number'] ?? ($dayIndex + 1));
-            $dayNumber = min(max($dayNumber, 1), $totalDays);
-
-            $rawItems = is_array($rawDay['items'] ?? null) ? $rawDay['items'] : [];
-            $dayDestinations = [];
-            $order = 1;
-
-            foreach ($rawItems as $rawItem) {
-                if (! is_array($rawItem)) {
+            foreach ($rawDays as $dayIndex => $rawDay) {
+                if (! is_array($rawDay)) {
                     continue;
                 }
 
-                $attractionId = (int) ($rawItem['attraction_id'] ?? 0);
+                $dayNumber = (int) ($rawDay['day_number'] ?? ($dayIndex + 1));
+                $dayNumber = min(max($dayNumber, 1), $totalDays);
 
-                if (! $attractions->has($attractionId) || isset($usedIds[$attractionId])) {
-                    continue;
+                $rawItems = is_array($rawDay['items'] ?? null) ? $rawDay['items'] : [];
+                $dayDestinations = [];
+                $order = 1;
+
+                foreach ($rawItems as $rawItem) {
+                    if (! is_array($rawItem)) {
+                        continue;
+                    }
+
+                    $attractionId = (int) ($rawItem['attraction_id'] ?? 0);
+
+                    if (! $attractions->has($attractionId) || isset($usedIds[$attractionId])) {
+                        continue;
+                    }
+
+                    /** @var Attraction $attraction */
+                    $attraction = $attractions->get($attractionId);
+                    $usedIds[$attractionId] = true;
+                    $estimatedEntranceCost += (float) $attraction->entrance_fee;
+
+                    $flatItems[] = [
+                        'attraction_id' => $attractionId,
+                        'day_number' => $dayNumber,
+                        'visit_order' => $order,
+                    ];
+
+                    $dayDestinations[] = [
+                        'attraction_id' => $attractionId,
+                        'day_number' => $dayNumber,
+                        'visit_order' => $order,
+                        'note' => is_string($rawItem['note'] ?? null) ? trim($rawItem['note']) : null,
+                        'attraction' => new AttractionResource($attraction),
+                    ];
+
+                    $order++;
                 }
 
-                /** @var Attraction $attraction */
-                $attraction = $attractions->get($attractionId);
-                $usedIds[$attractionId] = true;
-                $estimatedEntranceCost += (float) $attraction->entrance_fee;
-
-                $flatItems[] = [
-                    'attraction_id' => $attractionId,
-                    'day_number' => $dayNumber,
-                    'visit_order' => $order,
-                ];
-
-                $dayDestinations[] = [
-                    'attraction_id' => $attractionId,
-                    'day_number' => $dayNumber,
-                    'visit_order' => $order,
-                    'note' => is_string($rawItem['note'] ?? null) ? trim($rawItem['note']) : null,
-                    'attraction' => new AttractionResource($attraction),
-                ];
-
-                $order++;
+                if (count($dayDestinations) > 0) {
+                    $normalizedDays[] = [
+                        'day_number' => $dayNumber,
+                        'theme' => is_string($rawDay['theme'] ?? null) && trim($rawDay['theme']) !== ''
+                            ? trim($rawDay['theme'])
+                            : "Day {$dayNumber} in {$destinationLabel}",
+                        'tip' => is_string($rawDay['tip'] ?? null) ? trim($rawDay['tip']) : null,
+                        'destinations' => $dayDestinations,
+                    ];
+                }
             }
 
-            if (count($dayDestinations) > 0) {
-                $normalizedDays[] = [
-                    'day_number' => $dayNumber,
-                    'theme' => is_string($rawDay['theme'] ?? null) && trim($rawDay['theme']) !== ''
-                        ? trim($rawDay['theme'])
-                        : "Day {$dayNumber} in {$destinationLabel}",
-                    'tip' => is_string($rawDay['tip'] ?? null) ? trim($rawDay['tip']) : null,
-                    'destinations' => $dayDestinations,
-                ];
-            }
+            usort($normalizedDays, fn (array $a, array $b): int => $a['day_number'] <=> $b['day_number']);
         }
 
-        usort($normalizedDays, fn (array $a, array $b): int => $a['day_number'] <=> $b['day_number']);
+        $matched = $aiMatched && count($flatItems) > 0;
 
         $title = is_string($rawPlan['title'] ?? null) && trim($rawPlan['title']) !== ''
             ? mb_substr(trim($rawPlan['title']), 0, 255)
-            : "{$totalDays}-Day {$destinationLabel} Trip";
+            : ($matched ? "{$totalDays}-Day {$destinationLabel} Trip" : 'Trip Assistant Response');
 
         $summary = is_string($rawPlan['summary'] ?? null) && trim($rawPlan['summary']) !== ''
             ? trim($rawPlan['summary'])
-            : "A curated {$totalDays}-day itinerary exploring {$destinationLabel}.";
+            : '';
+
+        $message = is_string($rawPlan['message'] ?? null) && trim($rawPlan['message']) !== ''
+            ? trim($rawPlan['message'])
+            : ($summary !== '' ? $summary : ($matched
+                ? 'Trip plan generated successfully.'
+                : 'No matching attractions were found in our database for your request.'));
 
         return [
-            'source' => $source,
+            'source' => 'gemini',
+            'matched' => $matched,
+            'message' => $message,
             'title' => $title,
-            'summary' => $summary,
+            'summary' => $summary !== '' ? $summary : $message,
             'total_days' => $totalDays,
             'budget' => round($budget, 2),
             'estimated_entrance_cost' => round($estimatedEntranceCost, 2),
@@ -439,141 +453,15 @@ class AiTripPlannerService
     }
 
     /**
-     * Deterministic fallback planner when Gemini is unavailable or not configured.
-     *
-     * @param  array<int, string>  $interests
-     * @param  Collection<int, Attraction>  $attractions
-     * @return array{
-     *     source: string,
-     *     title: string,
-     *     summary: string,
-     *     total_days: int,
-     *     budget: float,
-     *     estimated_entrance_cost: float,
-     *     days: array<int, array<string, mixed>>,
-     *     flat_items: array<int, array{attraction_id: int, day_number: int, visit_order: int}>
-     * }
+     * @param  Collection<int, Province>  $provinces
      */
-    private function buildFallbackPlan(
-        string $destinationLabel,
-        int $totalDays,
-        float $budget,
-        array $interests,
-        string $travelStyle,
-        ?string $userPrompt,
-        Collection $attractions,
-    ): array {
-        $stopsPerDay = match ($travelStyle) {
-            'relaxed' => 2,
-            'packed' => 4,
-            default => 3,
-        };
-
-        $normalizedInterests = array_map(
-            fn (string $interest): string => mb_strtolower(trim($interest)),
-            $interests
-        );
-
-        $promptLower = mb_strtolower((string) ($userPrompt ?? ''));
-
-        $ranked = $attractions->values()->sortByDesc(function (Attraction $attraction) use ($normalizedInterests, $promptLower): float {
-            $score = (float) $attraction->average_rating;
-            $categoryName = mb_strtolower((string) ($attraction->category?->name ?? ''));
-            $attractionName = mb_strtolower((string) $attraction->name);
-
-            foreach ($normalizedInterests as $interest) {
-                if ($interest !== '' && str_contains($categoryName, $interest)) {
-                    $score += 5.0;
-                    break;
-                }
-            }
-
-            if ($promptLower !== '') {
-                if ($categoryName !== '' && str_contains($promptLower, $categoryName)) {
-                    $score += 4.0;
-                }
-                if ($attractionName !== '' && str_contains($promptLower, $attractionName)) {
-                    $score += 6.0;
-                }
-            }
-
-            return $score;
-        })->values();
-
-        $maxStops = $totalDays * $stopsPerDay;
-        $selected = collect();
-        $runningCost = 0.0;
-
-        foreach ($ranked as $attraction) {
-            if ($selected->count() >= $maxStops) {
-                break;
-            }
-
-            $fee = (float) $attraction->entrance_fee;
-
-            if ($budget > 0 && ($runningCost + $fee) > $budget && $selected->isNotEmpty()) {
-                continue;
-            }
-
-            $selected->push($attraction);
-            $runningCost += $fee;
-        }
-
-        if ($selected->isEmpty()) {
-            $selected = $ranked->take($maxStops);
-        }
-
-        $chunks = $selected->chunk((int) max(1, ceil($selected->count() / $totalDays)));
-        $rawDays = [];
-
-        foreach ($chunks as $index => $chunk) {
-            $dayNumber = $index + 1;
-            $items = [];
-            $order = 1;
-
-            foreach ($chunk as $attraction) {
-                $items[] = [
-                    'attraction_id' => $attraction->id,
-                    'visit_order' => $order,
-                    'note' => "Visit {$attraction->name}.",
-                ];
-                $order++;
-            }
-
-            $rawDays[] = [
-                'day_number' => $dayNumber,
-                'theme' => "Day {$dayNumber} Highlights in {$destinationLabel}",
-                'tip' => 'Check opening hours before heading out.',
-                'items' => $items,
-            ];
-        }
-
-        return $this->normalizePlan(
-            rawPlan: [
-                'title' => "{$totalDays}-Day {$destinationLabel} Smart Trip",
-                'summary' => "A {$totalDays}-day {$travelStyle} itinerary for {$destinationLabel} tailored to your \${$budget} budget.",
-                'days' => $rawDays,
-            ],
-            attractions: $attractions,
-            destinationLabel: $destinationLabel,
-            totalDays: $totalDays,
-            budget: $budget,
-            source: 'fallback',
-        );
-    }
-
-    private function detectProvinceFromPrompt(?string $prompt): ?Province
+    private function detectProvinceFromPrompt(?string $prompt, Collection $provinces): ?Province
     {
         if ($prompt === null || trim($prompt) === '') {
             return null;
         }
 
         $lowerPrompt = mb_strtolower($prompt);
-
-        /** @var Collection<int, Province> $provinces */
-        $provinces = Province::query()
-            ->where('status', 'active')
-            ->get();
 
         foreach ($provinces as $province) {
             if (str_contains($lowerPrompt, mb_strtolower($province->name))) {

@@ -70,6 +70,26 @@ class AiTripPlannerTest extends TestCase
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function fakeGeminiResponse(array $payload): void
+    {
+        Http::fake([
+            'https://generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'parts' => [
+                                ['text' => json_encode($payload)],
+                            ],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+    }
+
     public function test_guests_cannot_generate_itinerary(): void
     {
         $this->postJson('/api/itineraries/generate', [
@@ -84,14 +104,15 @@ class AiTripPlannerTest extends TestCase
         $user = $this->createActiveUser();
         ['province' => $province, 'attractions' => $attractions] = $this->seedProvinceWithAttractions($user);
 
-        config([
-            'services.gemini.api_key' => 'test-gemini-key',
-            'services.gemini.model' => 'gemini-2.5-flash',
-        ]);
+        config(['services.gemini.api_key' => 'test-gemini-key']);
 
-        $geminiJson = json_encode([
+        $this->fakeGeminiResponse([
+            'matched' => true,
+            'message' => 'Here is your 2-day Siem Reap itinerary!',
             'title' => '2-Day Siem Reap Temples & Markets',
             'summary' => 'Explore ancient temples by day and local markets by night.',
+            'total_days' => 2,
+            'budget' => 150,
             'days' => [
                 [
                     'day_number' => 1,
@@ -114,20 +135,6 @@ class AiTripPlannerTest extends TestCase
             ],
         ]);
 
-        Http::fake([
-            'https://generativelanguage.googleapis.com/*' => Http::response([
-                'candidates' => [
-                    [
-                        'content' => [
-                            'parts' => [
-                                ['text' => $geminiJson],
-                            ],
-                        ],
-                    ],
-                ],
-            ], 200),
-        ]);
-
         Passport::actingAs($user, [], 'api');
 
         $this->postJson('/api/itineraries/generate', [
@@ -139,6 +146,7 @@ class AiTripPlannerTest extends TestCase
             'save' => true,
         ])
             ->assertCreated()
+            ->assertJsonPath('matched', true)
             ->assertJsonPath('saved', true)
             ->assertJsonPath('plan.source', 'gemini')
             ->assertJsonPath('plan.title', '2-Day Siem Reap Temples & Markets')
@@ -159,9 +167,28 @@ class AiTripPlannerTest extends TestCase
     public function test_preview_mode_does_not_save_itinerary_to_database(): void
     {
         $user = $this->createActiveUser();
-        ['province' => $province] = $this->seedProvinceWithAttractions($user);
+        ['province' => $province, 'attractions' => $attractions] = $this->seedProvinceWithAttractions($user);
 
-        config(['services.gemini.api_key' => '']);
+        config(['services.gemini.api_key' => 'test-gemini-key']);
+
+        $this->fakeGeminiResponse([
+            'matched' => true,
+            'message' => 'Preview ready.',
+            'title' => '2-Day Siem Reap Preview',
+            'summary' => 'Preview summary.',
+            'total_days' => 2,
+            'budget' => 100,
+            'days' => [
+                [
+                    'day_number' => 1,
+                    'theme' => 'Temples',
+                    'tip' => 'Go early.',
+                    'items' => [
+                        ['attraction_id' => $attractions[0]->id, 'visit_order' => 1, 'note' => 'Visit Angkor Wat.'],
+                    ],
+                ],
+            ],
+        ]);
 
         Passport::actingAs($user, [], 'api');
 
@@ -172,36 +199,75 @@ class AiTripPlannerTest extends TestCase
             'save' => false,
         ])
             ->assertOk()
+            ->assertJsonPath('matched', true)
             ->assertJsonPath('saved', false)
-            ->assertJsonPath('plan.source', 'fallback');
+            ->assertJsonPath('plan.source', 'gemini');
 
         $this->assertDatabaseCount('itineraries', 0);
         $this->assertDatabaseCount('itinerary_items', 0);
     }
 
-    public function test_falls_back_gracefully_when_gemini_api_fails(): void
+    public function test_unmatched_prompt_returns_gemini_response_without_default_attractions(): void
     {
         $user = $this->createActiveUser();
-        ['province' => $province] = $this->seedProvinceWithAttractions($user);
+        $this->seedProvinceWithAttractions($user);
 
         config(['services.gemini.api_key' => 'test-gemini-key']);
 
-        Http::fake([
-            'https://generativelanguage.googleapis.com/*' => Http::response(['error' => 'quota exceeded'], 429),
+        $this->fakeGeminiResponse([
+            'matched' => false,
+            'message' => 'Sorry, we do not have attractions for Tokyo in our database yet. We currently cover Siem Reap — would you like a Cambodia trip instead?',
+            'title' => 'Destination Not Found',
+            'summary' => 'Tokyo is not currently available in our Cambodia Smart Tourism database.',
+            'total_days' => 3,
+            'budget' => 500,
+            'days' => [],
         ]);
 
         Passport::actingAs($user, [], 'api');
 
         $this->postJson('/api/itineraries/generate', [
+            'prompt' => 'Plan a 3-day trip to Tokyo, Japan with $500 budget',
+            'save' => true,
+        ])
+            ->assertOk()
+            ->assertJsonPath('matched', false)
+            ->assertJsonPath('saved', false)
+            ->assertJsonPath('message', 'Sorry, we do not have attractions for Tokyo in our database yet. We currently cover Siem Reap — would you like a Cambodia trip instead?')
+            ->assertJsonCount(0, 'plan.days');
+
+        $this->assertDatabaseCount('itineraries', 0);
+        $this->assertDatabaseCount('itinerary_items', 0);
+    }
+
+    public function test_returns_service_unavailable_when_gemini_is_unconfigured_or_fails(): void
+    {
+        $user = $this->createActiveUser();
+        ['province' => $province] = $this->seedProvinceWithAttractions($user);
+
+        Passport::actingAs($user, [], 'api');
+
+        // Missing API key
+        config(['services.gemini.api_key' => '']);
+        $this->postJson('/api/itineraries/generate', [
             'province_id' => $province->id,
             'total_days' => 2,
             'budget' => 100,
-            'save' => true,
-        ])
-            ->assertCreated()
-            ->assertJsonPath('saved', true)
-            ->assertJsonPath('plan.source', 'fallback')
-            ->assertJsonCount(3, 'data.items');
+        ])->assertStatus(503);
+
+        // Gemini returns 429 error
+        config(['services.gemini.api_key' => 'test-gemini-key']);
+        Http::fake([
+            'https://generativelanguage.googleapis.com/*' => Http::response(['error' => 'quota exceeded'], 429),
+        ]);
+
+        $this->postJson('/api/itineraries/generate', [
+            'province_id' => $province->id,
+            'total_days' => 2,
+            'budget' => 100,
+        ])->assertStatus(503);
+
+        $this->assertDatabaseCount('itineraries', 0);
     }
 
     public function test_user_can_generate_trip_plan_from_simple_text_prompt_only(): void
@@ -211,7 +277,9 @@ class AiTripPlannerTest extends TestCase
 
         config(['services.gemini.api_key' => 'test-gemini-key']);
 
-        $geminiJson = json_encode([
+        $this->fakeGeminiResponse([
+            'matched' => true,
+            'message' => 'Here is your 3-day Siem Reap plan!',
             'title' => '3-Day Siem Reap Temples & Street Food',
             'summary' => 'A 3-day trip covering Angkor temples and night market food.',
             'total_days' => 3,
@@ -244,27 +312,13 @@ class AiTripPlannerTest extends TestCase
             ],
         ]);
 
-        Http::fake([
-            'https://generativelanguage.googleapis.com/*' => Http::response([
-                'candidates' => [
-                    [
-                        'content' => [
-                            'parts' => [
-                                ['text' => $geminiJson],
-                            ],
-                        ],
-                    ],
-                ],
-            ], 200),
-        ]);
-
         Passport::actingAs($user, [], 'api');
 
-        // User ONLY sends a natural-language text prompt!
         $this->postJson('/api/itineraries/generate', [
             'prompt' => 'Plan a 3-day trip to Siem Reap with $150 budget, love temples and street food',
         ])
             ->assertCreated()
+            ->assertJsonPath('matched', true)
             ->assertJsonPath('saved', true)
             ->assertJsonPath('plan.source', 'gemini')
             ->assertJsonPath('plan.total_days', 3)
@@ -274,12 +328,10 @@ class AiTripPlannerTest extends TestCase
             ->assertJsonCount(3, 'data.items');
     }
 
-    public function test_rejects_inactive_province_and_empty_province(): void
+    public function test_rejects_inactive_province(): void
     {
         $user = $this->createActiveUser();
-
         $inactiveProvince = Province::create(['name' => 'Inactive', 'status' => 'inactive']);
-        $emptyProvince = Province::create(['name' => 'Empty Province', 'status' => 'active']);
 
         Passport::actingAs($user, [], 'api');
 
@@ -290,12 +342,5 @@ class AiTripPlannerTest extends TestCase
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['province_id']);
-
-        $this->postJson('/api/itineraries/generate', [
-            'province_id' => $emptyProvince->id,
-            'total_days' => 2,
-            'budget' => 100,
-        ])
-            ->assertUnprocessable();
     }
 }

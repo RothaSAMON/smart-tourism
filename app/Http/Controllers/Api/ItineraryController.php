@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class ItineraryController extends Controller
 {
@@ -38,7 +39,7 @@ class ItineraryController extends Controller
     }
 
     /**
-     * Generate a trip plan using Google Gemini AI (with automatic fallback) and optionally save it.
+     * Generate a trip plan using Google Gemini AI and optionally save it.
      */
     public function generate(
         GenerateItineraryRequest $request,
@@ -49,28 +50,25 @@ class ItineraryController extends Controller
             ? Province::query()->where('status', 'active')->findOrFail($validated['province_id'])
             : null;
 
-        $plan = $planner->generate(
-            province: $province,
-            totalDays: isset($validated['total_days']) ? (int) $validated['total_days'] : null,
-            budget: isset($validated['budget']) ? (float) $validated['budget'] : null,
-            interests: $validated['interests'] ?? [],
-            travelStyle: (string) ($validated['travel_style'] ?? 'balanced'),
-            notes: $validated['notes'] ?? null,
-            prompt: $validated['prompt'] ?? null,
-        );
-
-        if (count($plan['flat_items']) === 0) {
-            $location = $province?->name ?? 'the selected destination';
-
+        try {
+            $plan = $planner->generate(
+                province: $province,
+                totalDays: isset($validated['total_days']) ? (int) $validated['total_days'] : null,
+                budget: isset($validated['budget']) ? (float) $validated['budget'] : null,
+                interests: $validated['interests'] ?? [],
+                travelStyle: (string) ($validated['travel_style'] ?? 'balanced'),
+                notes: $validated['notes'] ?? null,
+                prompt: $validated['prompt'] ?? null,
+            );
+        } catch (RuntimeException $exception) {
             return response()->json([
-                'message' => "No attractions available in {$location} to generate a trip plan.",
-            ], 422);
+                'message' => $exception->getMessage(),
+            ], 503);
         }
-
-        $shouldSave = array_key_exists('save', $validated) ? (bool) $validated['save'] : true;
 
         $planMeta = [
             'source' => $plan['source'],
+            'matched' => $plan['matched'],
             'title' => $plan['title'],
             'summary' => $plan['summary'],
             'total_days' => $plan['total_days'],
@@ -79,9 +77,21 @@ class ItineraryController extends Controller
             'days' => $plan['days'],
         ];
 
+        if (! $plan['matched']) {
+            return response()->json([
+                'message' => $plan['message'],
+                'matched' => false,
+                'saved' => false,
+                'plan' => $planMeta,
+            ]);
+        }
+
+        $shouldSave = array_key_exists('save', $validated) ? (bool) $validated['save'] : true;
+
         if (! $shouldSave) {
             return response()->json([
-                'message' => 'Trip plan generated successfully.',
+                'message' => $plan['message'],
+                'matched' => true,
                 'saved' => false,
                 'plan' => $planMeta,
             ]);
@@ -104,7 +114,8 @@ class ItineraryController extends Controller
 
         return (new ItineraryResource($itinerary))
             ->additional([
-                'message' => 'Trip plan generated and saved successfully.',
+                'message' => $plan['message'],
+                'matched' => true,
                 'saved' => true,
                 'plan' => $planMeta,
             ])
