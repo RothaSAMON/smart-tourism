@@ -25,7 +25,7 @@ class PostCommentController extends Controller
         $perPage = min(max($request->integer('per_page', 20), 1), 100);
 
         $comments = $post->comments()
-            ->with('user')
+            ->with('user.userAddon')
             ->latest()
             ->paginate($perPage);
 
@@ -44,7 +44,7 @@ class PostCommentController extends Controller
         $comment = $post->comments()->create([
             'user_id' => $request->user()->id,
             'body' => $request->validated()['body'],
-        ])->load('user');
+        ])->load('user.userAddon');
 
         return (new PostCommentResource($comment))
             ->additional([

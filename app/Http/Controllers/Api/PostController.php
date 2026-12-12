@@ -24,7 +24,7 @@ class PostController extends Controller
         $authUserId = $authUser?->id;
 
         $query = Post::query()
-            ->with(['user', 'province', 'attraction'])
+            ->with(['user.userAddon', 'province', 'attraction'])
             ->withCount(['likes', 'comments'])
             ->latest();
 
@@ -95,7 +95,7 @@ class PostController extends Controller
         $data['images'] = $storedImages;
 
         $post = Post::create($data)
-            ->load(['user', 'province', 'attraction'])
+            ->load(['user.userAddon', 'province', 'attraction'])
             ->loadCount(['likes', 'comments']);
 
         $post->setAttribute('is_liked', false);
@@ -121,10 +121,10 @@ class PostController extends Controller
         }
 
         $post->load([
-            'user',
+            'user.userAddon',
             'province',
             'attraction',
-            'comments' => fn ($q) => $q->with('user')->latest(),
+            'comments' => fn ($q) => $q->with('user.userAddon')->latest(),
         ])->loadCount(['likes', 'comments']);
 
         $post->setAttribute(
@@ -173,7 +173,7 @@ class PostController extends Controller
 
         $post->update($data);
 
-        $fresh = $post->fresh(['user', 'province', 'attraction'])
+        $fresh = $post->fresh(['user.userAddon', 'province', 'attraction'])
             ->loadCount(['likes', 'comments']);
 
         $fresh->setAttribute(

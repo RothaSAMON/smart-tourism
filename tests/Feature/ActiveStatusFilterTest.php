@@ -163,6 +163,7 @@ class ActiveStatusFilterTest extends TestCase
     public function test_posts_api_hides_hidden_posts_from_guests_and_others_but_shows_to_creator(): void
     {
         $author = User::factory()->create(['status' => UserStatusEnum::ACTIVE->value]);
+        $author->userAddon()->create(['profile_path' => 'https://example.com/author-avatar.jpg']);
         $otherUser = User::factory()->create(['status' => UserStatusEnum::ACTIVE->value]);
 
         $active = Post::create([
@@ -177,13 +178,17 @@ class ActiveStatusFilterTest extends TestCase
             'status' => 'hidden',
         ]);
 
-        // Guest only sees active post
+        // Guest only sees active post with author's profile image
         $this->getJson('/api/posts')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $active->id);
+            ->assertJsonPath('data.0.id', $active->id)
+            ->assertJsonPath('data.0.author.profile_path', 'https://example.com/author-avatar.jpg')
+            ->assertJsonPath('data.0.author.profile_url', 'https://example.com/author-avatar.jpg');
 
-        $this->getJson("/api/posts/{$active->id}")->assertOk();
+        $this->getJson("/api/posts/{$active->id}")
+            ->assertOk()
+            ->assertJsonPath('data.author.profile_url', 'https://example.com/author-avatar.jpg');
         $this->getJson("/api/posts/{$hidden->id}")->assertNotFound();
 
         // Another user cannot see author's hidden post

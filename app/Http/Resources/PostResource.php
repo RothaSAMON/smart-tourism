@@ -28,6 +28,8 @@ class PostResource extends JsonResource
             'author' => $this->whenLoaded('user', fn () => [
                 'id' => $this->user->id,
                 'name' => $this->user->name,
+                'profile_path' => $this->user->userAddon?->profile_path,
+                'profile_url' => $this->user->userAddon?->profileUrl(),
             ]),
             'province_id' => $this->province_id,
             'province' => $this->whenLoaded('province', fn () => $this->province ? [
