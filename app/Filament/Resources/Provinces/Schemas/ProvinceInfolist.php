@@ -19,6 +19,12 @@ class ProvinceInfolist
                         : $record->image)
                     ->columnSpanFull(),
                 TextEntry::make('name'),
+                TextEntry::make('khmer_name')
+                    ->label('Khmer Name')
+                    ->placeholder('-'),
+                TextEntry::make('capital')
+                    ->label('Capital City')
+                    ->placeholder('-'),
                 TextEntry::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {

@@ -467,6 +467,14 @@ class AiTripPlannerService
             if (str_contains($lowerPrompt, mb_strtolower($province->name))) {
                 return $province;
             }
+
+            if ($province->khmer_name && str_contains($lowerPrompt, mb_strtolower($province->khmer_name))) {
+                return $province;
+            }
+
+            if ($province->capital && str_contains($lowerPrompt, mb_strtolower($province->capital))) {
+                return $province;
+            }
         }
 
         return null;

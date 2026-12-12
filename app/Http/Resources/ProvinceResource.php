@@ -22,6 +22,8 @@ class ProvinceResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'khmer_name' => $this->khmer_name,
+            'capital' => $this->capital,
             'description' => $this->description,
             'status' => $this->status,
             // 'image' => $this->image,

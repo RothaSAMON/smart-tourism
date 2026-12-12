@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'image', 'description', 'status'])]
+#[Fillable(['name', 'khmer_name', 'capital', 'image', 'description', 'status'])]
 class Province extends Model
 {
     use HasFactory;

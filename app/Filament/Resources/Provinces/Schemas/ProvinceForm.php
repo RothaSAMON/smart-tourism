@@ -18,6 +18,14 @@ class ProvinceForm
                 TextInput::make('name')
                     ->required()
                     ->maxLength(255),
+                TextInput::make('khmer_name')
+                    ->label('Khmer Name')
+                    ->placeholder('e.g. សៀមរាប')
+                    ->maxLength(255),
+                TextInput::make('capital')
+                    ->label('Capital City')
+                    ->placeholder('e.g. Siem Reap')
+                    ->maxLength(255),
                 Select::make('status')
                     ->options([
                         'active' => 'Active',

@@ -27,6 +27,15 @@ class ProvincesTable
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('khmer_name')
+                    ->label('Khmer Name')
+                    ->searchable()
+                    ->placeholder('-'),
+                TextColumn::make('capital')
+                    ->label('Capital')
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('-'),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {

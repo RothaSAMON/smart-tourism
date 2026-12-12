@@ -29,6 +29,8 @@ class ProvinceController extends Controller
             $search = $request->string('search')->toString();
             $query->where(function ($q) use ($search): void {
                 $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('khmer_name', 'like', "%{$search}%")
+                    ->orWhere('capital', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%");
             });
         }
